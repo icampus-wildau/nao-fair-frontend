@@ -3,10 +3,18 @@
 // Zuruf session over WebRTC, and the server answers with Zuruf's fake STT and scripted
 // answers (nao_fair/test_server.py, no keys used). Chrome's fake media device stands in
 // for the permission; the page gets a synthetic voice (sawtooth through vowel formants)
-// so that Silero VAD hears speech. Speech output is the timing stand-in until #498.
+// so that Silero VAD hears speech. Speech output (#498): the page speaks with
+// window.speechSynthesis. Here a double with the real event order stands in for it (a
+// German voice, 55 ms per character, `error: interrupted` on cancel) so that the runs are
+// the same everywhere; the project "browser-test-speech" instead runs the tests marked
+// "real speech" with the browser's own speechSynthesis (Chromium needs
+// --enable-speech-dispatcher on Linux). That proves the calls and the events, not that
+// anything was audible: nobody listens in a headless run.
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test"
 
 test.use({ permissions: ["microphone"] })
+
+const REAL_SPEECH_PROJECT = "browser-test-speech"
 
 type Script = ({ sentences: string[]; pause?: number } | { fail: string })[]
 type ServerTest = { running: boolean; state: string | null; history: { role: string; content: string; interrupted?: boolean }[]; clients: string[]; questions: string[] }
@@ -20,9 +28,14 @@ type Probe = {
   release: () => void
   deny: number
 }
+type SpeechProbe = {
+  /** Every utterance handed to speechSynthesis (the double and the real one). */
+  spoken: { text: string; lang: string; rate: number; volume: number; voice: string | null }[]
+  counters: { cancels: number; voices: boolean }
+}
 
 declare global {
-  interface Window { probe: Probe }
+  interface Window { probe: Probe; speechProbe: SpeechProbe }
 }
 
 const serverTest = async (request: APIRequestContext): Promise<ServerTest> => (await request.get("/api/test/browser-test/state")).json()
@@ -49,10 +62,59 @@ async function ask(page: Page) {
   await page.evaluate(() => window.probe.talk(false))
 }
 
-test.beforeEach(async ({ page, request }) => {
+test.beforeEach(async ({ page, request }, testInfo) => {
   await request.post("/api/robot/disconnect")
   await keys(request, true)
   await script(request, [])
+  const realSpeech = testInfo.project.name === REAL_SPEECH_PROJECT
+  await page.addInitScript((real: boolean) => {
+    const spoken: SpeechProbe["spoken"] = []
+    const counters = { cancels: 0, voices: true }
+    const record = (utterance: SpeechSynthesisUtterance) => spoken.push({ text: utterance.text, lang: utterance.lang, rate: utterance.rate, volume: utterance.volume, voice: utterance.voice?.name ?? null })
+    if (real) {
+      const original = window.speechSynthesis.speak.bind(window.speechSynthesis)
+      const cancel = window.speechSynthesis.cancel.bind(window.speechSynthesis)
+      window.speechSynthesis.speak = utterance => { record(utterance); original(utterance) }
+      window.speechSynthesis.cancel = () => { counters.cancels += 1; cancel() }
+    } else {
+      const voice = { name: "Test Deutsch", lang: "de-DE", localService: true, default: true, voiceURI: "test-de" } as SpeechSynthesisVoice
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let running: SpeechSynthesisUtterance | null = null
+      const fake = {
+        getVoices: () => (counters.voices ? [voice] : []),
+        addEventListener() {},
+        removeEventListener() {},
+        speak(utterance: SpeechSynthesisUtterance) {
+          record(utterance)
+          running = utterance
+          setTimeout(() => utterance.onstart?.(new Event("start") as SpeechSynthesisEvent), 10)
+          timer = setTimeout(() => { running = null; utterance.onend?.(new Event("end") as SpeechSynthesisEvent) }, Math.max(400, utterance.text.length * 55))
+        },
+        cancel() {
+          counters.cancels += 1
+          clearTimeout(timer)
+          const interrupted = running
+          running = null
+          // Chrome fires `error` (interrupted) on the cancelled utterance.
+          if (interrupted) setTimeout(() => interrupted.onerror?.({ error: "interrupted" } as SpeechSynthesisErrorEvent), 0)
+        },
+      }
+      Object.defineProperty(window, "speechSynthesis", { value: fake, configurable: true })
+      // The real class refuses a voice that is not one of the browser's own.
+      class FakeUtterance {
+        lang = ""
+        voice: SpeechSynthesisVoice | null = null
+        rate = 1
+        volume = 1
+        onstart: ((event: SpeechSynthesisEvent) => void) | null = null
+        onend: ((event: SpeechSynthesisEvent) => void) | null = null
+        onerror: ((event: SpeechSynthesisErrorEvent) => void) | null = null
+        constructor(public text: string) {}
+      }
+      Object.defineProperty(window, "SpeechSynthesisUtterance", { value: FakeUtterance, configurable: true })
+    }
+    Object.defineProperty(window, "speechProbe", { value: { spoken, counters }, configurable: true })
+  }, realSpeech)
   await page.addInitScript(() => {
     const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
     const streams: MediaStream[] = []
@@ -207,6 +269,73 @@ test("a long answer keeps the call: the muted live track carries it past the 3 s
   expect(after.clients).toEqual(["device"])
   expect(await page.evaluate(() => window.probe.peers())).toBe(1)
   expect((await tracks(page)).at(-1)).toEqual({ readyState: "live", enabled: true })
+  await page.getByRole("button", { name: "Test beenden", exact: true }).click()
+  await expect.poll(() => allEnded(page)).toBe(true)
+})
+
+test("speaks the spoken copy with the applied voice settings and ends the speech with the test", async ({ page, request }) => {
+  test.setTimeout(60_000)
+  const applied = (await (await request.get("/api/config/applied")).json()).applied
+  await script(request, [{ sentences: ["Erster Satz.", "Zweiter Satz, der etwas länger ist."], pause: 0.2 }])
+  await page.goto("/system?abschnitt=tests")
+  await page.getByRole("button", { name: "Mikrofontest starten" }).click()
+  await ask(page)
+  await expect.poll(() => page.evaluate(() => window.speechProbe.spoken.length)).toBeGreaterThan(0)
+  const [first] = await page.evaluate(() => window.speechProbe.spoken)
+  expect(first).toMatchObject({ text: "Erster Satz.", lang: "de-DE", voice: "Test Deutsch", rate: applied.speech_speed / 100, volume: applied.volume / 100 })
+  // The second sentence follows only after the first ended locally.
+  await expect.poll(() => page.evaluate(() => window.speechProbe.spoken.map(utterance => utterance.text)), { timeout: 10_000 }).toEqual(["Erster Satz.", "Zweiter Satz, der etwas länger ist."])
+  const before = await page.evaluate(() => window.speechProbe.counters.cancels)
+  await page.getByRole("button", { name: "Test beenden", exact: true }).click()
+  await expect.poll(() => page.evaluate(() => window.speechProbe.counters.cancels)).toBeGreaterThan(before)
+  await expect.poll(() => allEnded(page)).toBe(true)
+  await expect.poll(async () => (await serverTest(request)).running, { timeout: 15_000 }).toBe(false)
+  // Nothing was delivered as heard after the cut: the history keeps no complete answer.
+  expect((await serverTest(request)).history.filter(message => message.role === "assistant" && !message.interrupted).map(message => message.content)).not.toContain("Erster Satz. Zweiter Satz, der etwas länger ist.")
+})
+
+test("without a voice the answer is shown, counted as heard and the test is told", async ({ page, request }) => {
+  test.skip(test.info().project.name === REAL_SPEECH_PROJECT, "needs the double")
+  test.setTimeout(60_000)
+  await script(request, [{ sentences: ["Guten Tag.", "Wie kann ich helfen?"], pause: 0.2 }])
+  await page.addInitScript(() => { window.speechProbe.counters.voices = false })
+  await page.goto("/system?abschnitt=tests")
+  await page.getByRole("button", { name: "Mikrofontest starten" }).click()
+  await ask(page)
+  await expect(page.locator(".line").filter({ hasText: "Guten Tag. Wie kann ich helfen?" })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText("keine Sprachausgabe-Stimme")).toBeVisible()
+  expect(await page.evaluate(() => window.speechProbe.spoken)).toEqual([])
+  await expect.poll(async () => (await serverTest(request)).history.filter(message => message.role === "assistant").map(message => message.content), { timeout: 15_000 }).toEqual(["Guten Tag. Wie kann ich helfen?"])
+  await expect(page.getByRole("button", { name: "Weiter zuhören" })).toBeEnabled({ timeout: 15_000 })
+  await page.getByRole("button", { name: "Test beenden", exact: true }).click()
+  await expect.poll(() => allEnded(page)).toBe(true)
+})
+
+test("real speech: the browser's own speechSynthesis speaks an answer and the delivery completes", async ({ page, request }, testInfo) => {
+  test.skip(testInfo.project.name !== REAL_SPEECH_PROJECT, "runs in the project browser-test-speech")
+  test.setTimeout(90_000)
+  await script(request, [{ sentences: ["Guten Tag.", "Wie kann ich helfen?"], pause: 0.2 }])
+  await page.goto("/system?abschnitt=tests")
+  const voices = await page.evaluate(() => new Promise<string[]>(resolve => {
+    const list = () => speechSynthesis.getVoices().map(voice => `${voice.name} (${voice.lang})`)
+    if (list().length) { resolve(list()); return }
+    speechSynthesis.addEventListener("voiceschanged", () => resolve(list()), { once: true })
+    setTimeout(() => resolve(list()), 3_000)
+  }))
+  testInfo.annotations.push({ type: "voices", description: voices.join("; ") || "none" })
+  await page.getByRole("button", { name: "Mikrofontest starten" }).click()
+  await ask(page)
+  await expect(page.locator(".line").filter({ hasText: "Guten Tag. Wie kann ich helfen?" })).toBeVisible({ timeout: 15_000 })
+  await expect.poll(async () => (await serverTest(request)).history.filter(message => message.role === "assistant").map(message => message.content), { timeout: 45_000 }).toEqual(["Guten Tag. Wie kann ich helfen?"])
+  const spoken = await page.evaluate(() => window.speechProbe.spoken)
+  if (voices.length) {
+    expect(spoken.map(utterance => utterance.text)).toEqual(["Guten Tag.", "Wie kann ich helfen?"])
+    testInfo.annotations.push({ type: "voice used", description: spoken.map(utterance => utterance.voice ?? `default (${utterance.lang})`).join("; ") })
+  } else {
+    await expect(page.getByText("keine Sprachausgabe-Stimme")).toBeVisible()
+    expect(spoken).toEqual([])
+  }
+  testInfo.annotations.push({ type: "audible", description: "not proven: a headless run cannot hear the output" })
   await page.getByRole("button", { name: "Test beenden", exact: true }).click()
   await expect.poll(() => allEnded(page)).toBe(true)
 })

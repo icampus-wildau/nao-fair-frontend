@@ -2,12 +2,13 @@
 // server's socket /api/browser-test, which hands out the calls URL and a short-lived
 // client secret. The unmodified OpenAI Agents SDK then calls the test's Zuruf session over
 // WebRTC with text output and Zuruf's extensions input.activate, state and
-// output_text.played. The page speaks the answers itself (Speaker, the seam #498 E3 fills
-// with speech synthesis) and reports what sounded. Rules from #483 (A3): report a sentence
+// output_text.played. The page speaks the answers itself (Speaker; speech synthesis in
+// browser-speech.ts, #498) and reports what sounded. Rules from #483 (A3): report a sentence
 // only after it sounded and `done` only after that and the item's response.done; mute the
 // track while speaking, never stop it (a call without media for 3 s ends); activate only
 // after `state` left speaking.
 import type { ConversationState, TranscriptLine } from "../model/types"
+import { SpeechSynthesisSpeaker, windowSynthesis, type SpeechSettings } from "./browser-speech"
 
 export const EXTENSIONS = ["input.activate", "state", "output_text.played"]
 export const NEGOTIATION_TIMEOUT_MS = 10_000
@@ -62,9 +63,9 @@ export interface Speaker {
 }
 
 /**
- * The stand-in speaker until #498 (E3) speaks with SpeechSynthesis: it "plays" each
- * sentence for a time that grows with its length and then reports it as heard. Nothing
- * sounds. E3 replaces only this class; the reporter's rules stay.
+ * A speaker without sound: it "plays" each sentence for a time that grows with its length
+ * and then reports it as heard. Used where the browser has no speech synthesis and as a
+ * test double; the real one is SpeechSynthesisSpeaker (browser-speech.ts, #498).
  */
 export class TimedSpeaker implements Speaker {
   private timer: ReturnType<typeof setTimeout> | undefined
@@ -218,7 +219,8 @@ export interface BrowserTestDeps {
   openSocket(): SocketLike
   connect(options: LinkOptions): Promise<RealtimeLink>
   meter(stream: MediaStream, report: (level: number) => void): LevelMeter
-  speaker(): Speaker
+  /** ``notice`` shows a problem of the speech output (no voice) without ending the test. */
+  speaker(notice: (text: string) => void): Speaker
   baseUrl(path: string): string
 }
 
@@ -292,14 +294,24 @@ function analyserMeter(stream: MediaStream, report: (level: number) => void): Le
   }
 }
 
-export function browserDeps(): BrowserTestDeps {
+/** The window's speech synthesis speaking with the applied volume and speed; a silent timer without one. */
+function browserSpeaker(settings: (() => SpeechSettings) | undefined, notice: (text: string) => void): Speaker {
+  const host = windowSynthesis()
+  if (!host) return new TimedSpeaker()
+  const speaker = new SpeechSynthesisSpeaker(host, { settings, notice })
+  // Speech goes on after navigation in some browsers; leaving the page ends it.
+  window.addEventListener("pagehide", () => speaker.cancel(), { once: true })
+  return speaker
+}
+
+export function browserDeps(settings?: () => SpeechSettings): BrowserTestDeps {
   return {
     secure: () => window.isSecureContext && Boolean(navigator.mediaDevices?.getUserMedia),
     getUserMedia: constraints => navigator.mediaDevices.getUserMedia(constraints),
     openSocket: () => new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/browser-test`) as unknown as SocketLike,
     connect: sdkConnect,
     meter: analyserMeter,
-    speaker: () => new TimedSpeaker(),
+    speaker: notice => browserSpeaker(settings, notice),
     baseUrl: path => new URL(path, location.href).href,
   }
 }
@@ -407,7 +419,8 @@ export class BrowserTestClient {
     const current = () => generation === this.generation && call === this.call
     this.negotiated = false
     this.negotiating = false
-    const playback = new PlaybackReporter(this.deps.speaker(), event => { if (current()) this.link?.send(event) }, muted => { if (current()) this.link?.mute(muted) })
+    const speaker = this.deps.speaker(text => { if (current()) this.events.message(text, false) })
+    const playback = new PlaybackReporter(speaker, event => { if (current()) this.link?.send(event) }, muted => { if (current()) this.link?.mute(muted) })
     this.playback = playback
     let link: RealtimeLink
     try {

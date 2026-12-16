@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
-import { BrowserTestClient, type BrowserTestPhase } from "../api/browser-test"
+import { BrowserTestClient, browserDeps, type BrowserTestPhase } from "../api/browser-test"
 import { CONVERSATION_LABELS, type ConversationState, type TranscriptLine } from "../model/types"
 import { useConsole } from "../stores/console"
 import TranscriptPanel from "./TranscriptPanel.vue"
@@ -26,7 +26,7 @@ const client = new BrowserTestClient({
   },
   level: value => { level.value = value },
   message: (text, error) => { message.value = text; failed.value = error },
-})
+}, browserDeps(() => ({ volume: store.screen.applied?.volume, speed: store.screen.applied?.speech_speed })))
 function start() {
   lines.value = []
   message.value = ""
@@ -47,7 +47,7 @@ onBeforeUnmount(() => client.stop())
 
 <template>
   <div class="browser-microphone" data-browser-microphone>
-    <p class="browser-microphone-description">Pipeline mit dem Browser-Mikrofon testen. Antworten werden hier angezeigt; die Sprachausgabe im Browser ist noch nicht angebunden. Verwendet die übernommenen Einstellungen sowie Gladia und OpenAI.</p>
+    <p class="browser-microphone-description">Pipeline mit dem Browser-Mikrofon testen. Antworten werden hier angezeigt und mit der Sprachausgabe des Browsers gesprochen (Lautstärke und Sprechtempo der übernommenen Einstellungen). Verwendet die übernommenen Einstellungen sowie Gladia und OpenAI.</p>
     <div class="states" role="group" aria-label="Gesprächszustand im Browser">
       <div v-for="item in states" :key="item" class="state" :class="{ 'is-on': state === item }" :aria-current="state === item ? 'true' : undefined">{{ CONVERSATION_LABELS[item] }}</div>
     </div>
