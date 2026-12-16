@@ -46,7 +46,7 @@ Requirements are the [server setup](https://github.com/icampus-wildau/nao-fair-s
 
 ## Zuruf client
 
-`zuruf-client`, the TypeScript client of [Zuruf](https://github.com/vschroeter/Zuruf), is not on npm yet. `vendor/` holds the tarball packed from `clients/typescript` at the same Zuruf commit the server pins; the file name carries the full SHA and `pnpm-lock.yaml` its integrity hash. Installing it needs no Git and runs no build script. To move the pin, pack the new commit and replace the file and the `package.json` entry:
+`zuruf-client`, the TypeScript client of [Zuruf](https://github.com/vschroeter/Zuruf), is not on npm yet. `vendor/` holds the tarball packed from `clients/typescript` of Zuruf; the file name carries the full SHA it was packed at and `pnpm-lock.yaml` its integrity hash. That SHA may be older than the server's pin when `clients/typescript` did not change in between: the current file is from 5eb87027, and the server pins d6ee334f with the same client sources (`git diff 5eb87027 d6ee334f -- clients/typescript` is empty). Installing it needs no Git and runs no build script. To move the pin, pack the new commit and replace the file and the `package.json` entry:
 
 ```bash
 git -C ../Zuruf archive <sha> clients/typescript | tar -x -C /tmp/zuruf-client
