@@ -12,7 +12,7 @@ test('audio sliders commit on release offline without shifting the overview', as
   await slider.fill(String(value))
   await slider.dispatchEvent('change')
   await expect.poll(async () => (await (await request.get('/api/config/applied')).json()).applied.volume).toBe(value)
-  await expect(page.getByRole('button', { name: 'Übernehmen', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Lokal speichern', exact: true })).toHaveCount(0)
   expect((await heading.boundingBox())!.y).toBe(y)
 })
 

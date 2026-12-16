@@ -36,7 +36,7 @@ contrast. Use shared controls and tokens from the existing app.
 - Backend applied state, browser drafts, saved content, and selected scenario are
   separate. Indicate dirty state and applied content without confusing selection
   with activation. A selected scenario may differ from the draft and runtime.
-- **Übernehmen** applies configuration; **Zurücksetzen** discards draft changes.
+- **Lokal speichern** applies configuration on the server when no robot is connected. **Speichern und übertragen** applies it and sends it to a connected robot. **Zurücksetzen** discards draft changes.
   Studio coordinates language/content and interactions through separate requests.
   Show interruption consequences for language/robot Apply; interaction-only Apply
   and direct audio controls preserve the conversation.

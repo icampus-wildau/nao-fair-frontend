@@ -57,7 +57,7 @@ test('LLM Studio opens server defaults and can edit, reset and apply without a r
   await page.keyboard.type(' Neu')
   await page.getByRole('navigation', { name: 'Inhalte' }).getByRole('button', { name: 'Modell / Generierung' }).click()
   await page.getByLabel('Modell', { exact: true }).fill('gpt-test')
-  await page.getByRole('button', { name: 'Übernehmen' }).click()
+  await page.getByRole('button', { name: 'Lokal speichern' }).click()
   await expect.poll(() => config.llm_model).toBe('gpt-test')
   expect(content[0].markdown).toBe('# Hallo Neu')
   expect(config.temperature).toBeNull()

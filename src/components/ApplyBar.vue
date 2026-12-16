@@ -7,15 +7,21 @@ const props = withDefaults(defineProps<{ dirty: boolean; canApply: boolean; curr
 defineEmits<{ apply: []; reset: [] }>()
 const store = useConsole()
 const changes = computed(() => [...changeLines(props.baseline, props.current, store.content), ...(props.extraChanges ?? [])])
+const connected = computed(() => store.view.hardwareEnabled)
+const actionLabel = computed(() => props.label || (connected.value ? 'Speichern und übertragen' : 'Lokal speichern'))
+const note = computed(() => {
+  const base = props.message || (changes.value.length ? `${changes.value.length} ${changes.value.length === 1 ? 'Änderung' : 'Änderungen'} offen` : 'Änderungen noch nicht gespeichert')
+  return `${connected.value ? 'An den Roboter' : 'Nur lokal'} · ${base}`
+})
 </script>
 <template>
   <Teleport to="#changes-footer">
     <div v-if="dirty" class="apply-bar" role="region" aria-label="Offene Änderungen">
-      <p class="dirty-note" role="status">{{ message || (changes.length ? `${changes.length} ${changes.length === 1 ? 'Änderung' : 'Änderungen'} offen` : 'Änderungen noch nicht übernommen') }}</p>
-      <InfoTip :text="changes.join('\n') || 'Noch nicht übernommene Änderungen.'" label="Änderungen anzeigen" />
-      <InfoTip v-if="interrupts && store.view.hardwareEnabled && store.view.conversationState !== 'idle'" text="Übernehmen startet die Gesprächspipeline neu. Die Unterhaltung endet und der Modellkontext wird verworfen. Das Transkript bleibt erhalten." label="Auswirkung auf das Gespräch" />
+      <p class="dirty-note" role="status">{{ note }}</p>
+      <InfoTip :text="changes.join('\n') || 'Noch nicht gespeicherte Änderungen.'" label="Änderungen anzeigen" />
+      <InfoTip v-if="interrupts && connected && store.view.conversationState !== 'idle'" text="Speichern und übertragen startet die Gesprächspipeline neu. Die Unterhaltung endet und der Modellkontext wird verworfen. Das Transkript bleibt erhalten." label="Auswirkung auf das Gespräch" />
       <button type="button" class="btn" :disabled="busy" @click="$emit('reset')">Zurücksetzen</button>
-      <button type="button" class="btn-lime" :disabled="!canApply || busy" @click="$emit('apply')">{{ busy ? 'Wird gespeichert …' : label || 'Übernehmen' }}</button>
+      <button type="button" class="btn-lime" :disabled="!canApply || busy" @click="$emit('apply')">{{ busy ? (connected ? 'Wird übertragen …' : 'Wird gespeichert …') : actionLabel }}</button>
     </div>
   </Teleport>
 </template>

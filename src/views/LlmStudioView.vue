@@ -489,7 +489,7 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
         <div :ref="(el) => assignScroller(el, true)" class="studio-body" @scroll.passive="rememberIfScroller">
         <div class="panel-head section-toolbar">
           <h2>{{ section === 'model' ? 'Modell und Generierung' : current.label }}</h2>
-          <InfoTip v-if="section === 'system_prompt'" text="Ein System-Prompt ist immer aktiv. Auswahl und Textänderungen gelten nach Übernehmen." label="System-Prompt erklären" />
+          <InfoTip v-if="section === 'system_prompt'" text="Ein System-Prompt ist immer aktiv. Auswahl und Textänderungen gelten nach dem Speichern." label="System-Prompt erklären" />
           <InfoTip v-if="section === 'knowledge'" text="Mehrere ausgewählte Bausteine werden gemeinsam als Hintergrundwissen verwendet." label="Hintergrundwissen erklären" />
           <InfoTip v-if="section === 'tts'" text="Ersetzt wörtliche Wörter, keine regulären Ausdrücke. Die Ausführungspriorität bleibt unabhängig von der Sortierung erhalten." label="Ersetzungen erklären" />
           <span v-if="current.kind" class="help num">{{ items.length }}</span>
@@ -542,7 +542,7 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
           <div class="editor-mode"><button type="button" class="btn" :aria-pressed="editorMode === 'source'" @click="editorMode = 'source'">Quelltext</button><button type="button" class="btn" :aria-pressed="editorMode === 'preview'" @click="editorMode = 'preview'">Vorschau</button></div>
           <MarkdownEditor v-if="editorMode === 'source'" :key="editingId!" v-model="editMarkdown" :disabled="busy" />
           <div v-else class="markdown-preview"><MarkdownPreview :text="editMarkdown" /></div>
-          <div class="editor-meta"><span class="help">{{ editing ? stats(editing) : '' }}</span><InfoTip text="Tokenzahl grob aus der Zeichenanzahl geschätzt. Änderungen gelten nach Übernehmen." label="Token-Schätzung erklären" /></div>
+          <div class="editor-meta"><span class="help">{{ editing ? stats(editing) : '' }}</span><InfoTip text="Tokenzahl grob aus der Zeichenanzahl geschätzt. Änderungen gelten nach dem Speichern." label="Token-Schätzung erklären" /></div>
         </aside>
       </template>
       <aside v-if="section === 'scenario' && store.llmDraft" class="panel studio-editor scenario-detail" aria-label="Szenario">

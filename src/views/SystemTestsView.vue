@@ -22,7 +22,7 @@ function contentName(id: string | null) {
     <article class="panel test-configuration" aria-labelledby="test-configuration-title">
       <div class="panel-head">
         <h2 id="test-configuration-title">Übernommene Konfiguration</h2>
-        <p>Offene Entwürfe werden erst nach dem Übernehmen getestet.</p>
+        <p>Offene Entwürfe werden erst nach dem Speichern getestet.</p>
       </div>
       <dl v-if="applied" class="test-configuration-list">
         <div><dt>Szenario</dt><dd>{{ store.selectedScenario?.name || "Kein Szenario" }} <span v-for="badge in store.scenarioStatusBadges" :key="badge" class="badge">{{ badge }}</span></dd></div>

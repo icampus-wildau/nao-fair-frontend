@@ -258,7 +258,7 @@ async function testSpeech() {
         </div>
         <template v-if="store.robotDraft">
           <label class="field">
-            <span>Haltung <InfoTip text="NAO nimmt diese Haltung beim Verbinden ein. Sitzt er bereits, bleibt er sitzen. Sonst wechselt er dorthin. Nach dem Hinsetzen werden die Gelenke gelöst, im Stehen bleiben sie steif. Übernehmen bewegt ihn nicht. Trennen lässt die Haltung unverändert." label="Haltung erklären" /></span>
+            <span>Haltung <InfoTip text="NAO nimmt diese Haltung beim Verbinden ein. Sitzt er bereits, bleibt er sitzen. Sonst wechselt er dorthin. Nach dem Hinsetzen werden die Gelenke gelöst, im Stehen bleiben sie steif. Speichern bewegt ihn nicht. Trennen lässt die Haltung unverändert." label="Haltung erklären" /></span>
             <select aria-label="Haltung" :value="store.robotDraft.posture" @change="store.patchRobot({ posture: ($event.target as HTMLSelectElement).value })">
               <option v-for="posture in postures" :key="posture.id" :value="posture.id">{{ posture.label }}</option>
             </select>

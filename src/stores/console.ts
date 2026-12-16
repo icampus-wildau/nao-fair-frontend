@@ -263,7 +263,7 @@ export const useConsole = defineStore("console", () => {
     } else if (message.type === "known_robots.changed") {
       applyKnownRobots(message.known_robots)
     } else if (message.type === "autostart.kept") {
-      notice.value = "Übernommen. Der Roboter hat den bisherigen Autostart behalten."
+      notice.value = "Gespeichert. Der Roboter hat den bisherigen Autostart behalten."
     } else if (message.type === "action.failed") {
       setFeedback(false, message.error || "Der Befehl ist fehlgeschlagen.")
     } else if (message.type === "action.completed") {
@@ -582,7 +582,7 @@ export const useConsole = defineStore("console", () => {
       }
       localApply.value = null
       if (screenName === "llm") await loadAppliedContent()
-      setFeedback(true, "Übernommen.")
+      setFeedback(true, view.value.hardwareEnabled ? "Gespeichert und übertragen." : "Lokal gespeichert. Kein Roboter verbunden.")
       return true
     } catch (error) {
       localApply.value = null
