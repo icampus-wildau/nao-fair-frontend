@@ -69,7 +69,9 @@ pnpm run typecheck
 pnpm run test:e2e
 ```
 
-`pnpm run test:e2e` builds the production client and starts a test server on port 8001 and a preview on port 4183. Both ports must be free. The test server uses a temporary directory and no stored secrets.
+`pnpm run test:e2e` builds the production client and starts a test server on port 8001, a preview on port 4183 and an embedded Zuruf on port 8002. All three ports must be free. The test server uses a temporary directory and no stored secrets.
+
+The project `realtime-webrtc` (`e2e/realtime-webrtc.spec.ts`) runs the unmodified OpenAI Agents SDK (`@openai/agents-realtime`, pinned to the version Zuruf tests) in Chromium against `e2e/realtime-webrtc/server.py`: a FastAPI app with `RemoteDevice(delivery="text")`, fake speech services and scripted answers. It covers text output over WebRTC, the extensions `input.activate`, `state` and `output_text.played`, playback reports after browser speech, interruptions, errors and shutdown. `pnpm exec playwright test --project realtime-webrtc` runs only it; `REALTIME_EVIDENCE=1` prints the sanitized event order. Chromium on Linux finds speech synthesis voices through speech-dispatcher; without a voice, the test of real synthesis is skipped and the others use a mock speaker with the same callbacks.
 
 It needs the Python environment of the neighboring `nao-fair-server` checkout and Chromium. Installed Chromium or Brave is detected. Otherwise set `CHROME_PATH`, or run `pnpm exec playwright install chromium`. `NAO_FAIR_TEST_PYTHON` overrides the Python path. The default is `.venv/Scripts/python.exe` on Windows and `.venv/bin/python` on Linux, in the neighboring server checkout. Run the browser check in WSL when the backend is in WSL.
 
