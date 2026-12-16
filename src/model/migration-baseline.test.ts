@@ -22,7 +22,7 @@ function applied(revision = 3, overrides: Partial<Applied> = {}): Applied {
     revision,
     volume: 60,
     speech_speed: 100,
-    tts_language: "de-DE",
+    tts_language: "de",
     posture: "Stand",
     microphone_enabled: true,
     stt_enabled: true,

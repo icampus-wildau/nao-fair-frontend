@@ -88,6 +88,13 @@ contrast. Use shared controls and tokens from the existing app.
   and bulk import. These feed separate speech-processing steps.
 - Model settings target the existing OpenAI integration; recognition uses Gladia.
   Offer only settings supported by the adapters. Cloud keys belong under System.
+- The settings contract comes from the server (`/api/robot/capabilities`: `timing_ranges`,
+  `gladia_regions`, `language_pattern`; see the server's `docs/behavior.md`). Inputs
+  take their min, max and step from it, the Gladia region is a choice between the
+  server's regions, and languages are two-letter lowercase codes. The Studio checks
+  before Apply and names the field and range; it never clamps. The built-in fallback
+  ranges in `src/model/drafts.ts` apply only until the capabilities have loaded.
+  The maximum utterance is a whole number of seconds (5 to 60).
 
 ## Studio interactions and dialogs
 

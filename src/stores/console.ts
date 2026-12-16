@@ -22,7 +22,10 @@ import {
   robotDraftFrom,
   sameJson,
   sttErrors,
+  settingError,
   timingRange,
+  DEFAULT_GLADIA_REGIONS,
+  DEFAULT_LANGUAGE_PATTERN,
   ttsErrors,
   type AddressField,
   type InteractionsDraft,
@@ -54,7 +57,8 @@ import {
   type SecretSlot,
   type SecretSlotId,
   type ServerMessage,
-  type TimingKey,
+  type SettingKey,
+  TIMING_FIELDS,
 } from "../model/types"
 
 export const useConsole = defineStore("console", () => {
@@ -508,8 +512,15 @@ export const useConsole = defineStore("console", () => {
     }
   }
 
-  function rangeFor(key: TimingKey) {
+  function rangeFor(key: SettingKey) {
     return timingRange(capabilities.value?.timing_ranges, key)
+  }
+
+  const gladiaRegions = computed(() => capabilities.value?.gladia_regions.length ? capabilities.value.gladia_regions : DEFAULT_GLADIA_REGIONS)
+
+  function languageError(value: string, label: string): string | null {
+    const source = capabilities.value?.language_pattern || DEFAULT_LANGUAGE_PATTERN
+    return new RegExp(source).test(value) ? null : `${label}: Bitte einen zweistelligen Sprachcode in Kleinbuchstaben angeben, zum Beispiel de.`
   }
 
   function validate(screenName: ConfigScreen): string | null {
@@ -517,10 +528,11 @@ export const useConsole = defineStore("console", () => {
       const draft = robotDraft.value
       if (draft.volume < 0 || draft.volume > 100) return "Die Lautstärke liegt zwischen 0 und 100."
       if (draft.speech_speed < 50 || draft.speech_speed > 200) return "Das Sprechtempo liegt zwischen 50 und 200 Prozent."
-      for (const key of ["listening_timeout_secs", "context_reset_timeout_secs", "thinking_timeout_secs", "unmute_delay_secs"] as const) {
-        const range = rangeFor(key)
-        const value = draft[key]
-        if (value < range.min || value > range.max) return `Der Wert liegt außerhalb von ${range.min}–${range.max} Sekunden.`
+      const language = languageError(draft.tts_language, "Sprache")
+      if (language) return language
+      for (const field of TIMING_FIELDS) {
+        const problem = settingError(rangeFor(field.key), draft[field.key], field.label)
+        if (problem) return problem
       }
     }
     if (screenName === "llm" && llmDraft.value) {
@@ -528,9 +540,13 @@ export const useConsole = defineStore("console", () => {
       if (!draft.llm_model.trim()) return "Das Modell fehlt."
       if (draft.temperature !== null && (!Number.isFinite(draft.temperature) || draft.temperature < 0 || draft.temperature > 2)) return "Die Temperatur liegt zwischen 0 und 2."
       if (draft.max_tokens !== null && (!Number.isInteger(draft.max_tokens) || draft.max_tokens < 1 || draft.max_tokens > 128000)) return "Die Antwortlänge braucht eine ganze Zahl zwischen 1 und 128000."
-      if (!draft.gladia_region.trim() || !draft.gladia_language.trim()) return "Region und Sprache für Gladia sind erforderlich."
-      if (!Number.isFinite(draft.gladia_endpointing) || draft.gladia_endpointing <= 0 || draft.gladia_endpointing > 10) return "Die Endpunktung muss größer als 0 und höchstens 10 Sekunden sein."
-      if (!Number.isFinite(draft.gladia_max_utterance_secs) || draft.gladia_max_utterance_secs < 1 || draft.gladia_max_utterance_secs > 120) return "Die maximale Äußerung liegt zwischen 1 und 120 Sekunden."
+      if (!gladiaRegions.value.includes(draft.gladia_region)) return `Gladia-Region: Bitte ${gladiaRegions.value.join(" oder ")} wählen.`
+      const gladiaLanguage = languageError(draft.gladia_language, "Erkennungssprache")
+      if (gladiaLanguage) return gladiaLanguage
+      const endpointing = settingError(rangeFor("gladia_endpointing"), draft.gladia_endpointing, "Endpunktung")
+      if (endpointing) return endpointing
+      const utterance = settingError(rangeFor("gladia_max_utterance_secs"), draft.gladia_max_utterance_secs, "Maximale Äußerung")
+      if (utterance) return utterance
       const tts = ttsErrors(draft.tts_replacements)
       if (tts) return tts
       const stt = sttErrors(draft.stt_vocabulary)
@@ -961,6 +977,7 @@ export const useConsole = defineStore("console", () => {
     patchGesture,
     setDialogs,
     rangeFor,
+    gladiaRegions,
     startConversation,
     stopConversation,
     speak,

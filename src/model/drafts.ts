@@ -1,5 +1,5 @@
 import { TRIGGER_IDS, type TriggerId } from "./triggers"
-import type { Applied, Dialog, GestureBinding, KnownRobot, TtsReplacement, SttTerm, TriggerBinding, TimingKey, TimingRange } from "./types"
+import type { Applied, Dialog, GestureBinding, KnownRobot, TtsReplacement, SttTerm, TriggerBinding, SettingKey, TimingRange } from "./types"
 
 export interface RobotDraft {
   volume: number
@@ -44,11 +44,17 @@ export interface AddressField {
   dirty: boolean
 }
 
-const DEFAULT_RANGES: Record<TimingKey, TimingRange> = {
-  listening_timeout_secs: { min: 0.5, max: 120, step: 0.1 },
-  context_reset_timeout_secs: { min: 1, max: 3600, step: 1 },
-  thinking_timeout_secs: { min: 1, max: 180, step: 0.1 },
-  unmute_delay_secs: { min: 0, max: 10, step: 0.1 },
+/** Used only until the server's capabilities arrive; the server's table (`catalog.py`) is the contract. */
+export const DEFAULT_GLADIA_REGIONS = ["eu-west", "us-west"]
+export const DEFAULT_LANGUAGE_PATTERN = "^[a-z]{2}$"
+
+const DEFAULT_RANGES: Record<SettingKey, TimingRange> = {
+  listening_timeout_secs: { min: 0.1, max: 60, step: 0.1 },
+  context_reset_timeout_secs: { min: 1, max: 3600, step: 0.5 },
+  thinking_timeout_secs: { min: 1, max: 180, step: 0.5 },
+  unmute_delay_secs: { min: 0, max: 2, step: 0.1 },
+  gladia_endpointing: { min: 0.01, max: 10, step: 0.01 },
+  gladia_max_utterance_secs: { min: 5, max: 60, step: 1, integer: true },
 }
 
 export function emptyGesture(enabled = true): GestureBinding {
@@ -191,15 +197,24 @@ export function changedKeys(a: object, b: object): string[] {
 }
 
 export function timingRange(
-  ranges: Partial<Record<TimingKey, TimingRange>> | null | undefined,
-  key: TimingKey,
-): { min: number; max: number; step: number } {
+  ranges: Partial<Record<SettingKey, TimingRange>> | null | undefined,
+  key: SettingKey,
+): { min: number; max: number; step: number; integer: boolean } {
   const found = ranges?.[key]
   if (found && Number.isFinite(found.min) && Number.isFinite(found.max) && found.max > found.min) {
-    return { min: found.min, max: found.max, step: found.step && found.step > 0 ? found.step : 0.1 }
+    return { min: found.min, max: found.max, step: found.step && found.step > 0 ? found.step : 0.1, integer: found.integer === true }
   }
   const fallback = DEFAULT_RANGES[key]
-  return { min: fallback.min, max: fallback.max, step: fallback.step ?? 0.1 }
+  return { min: fallback.min, max: fallback.max, step: fallback.step ?? 0.1, integer: fallback.integer === true }
+}
+
+/** Why a setting is outside the server's contract, or null. Nothing is clamped. */
+export function settingError(range: { min: number; max: number; integer: boolean }, value: number, label: string): string | null {
+  const unit = `${range.min} bis ${range.max} Sekunden`
+  if (!Number.isFinite(value)) return `${label}: Bitte eine Zahl von ${unit} eingeben.`
+  if (range.integer && !Number.isInteger(value)) return `${label}: Bitte eine ganze Zahl von ${unit} eingeben.`
+  if (value < range.min || value > range.max) return `${label}: Der Wert muss zwischen ${unit} liegen.`
+  return null
 }
 
 export function ttsOverlapNotes(entries: TtsReplacement[]): string[] {

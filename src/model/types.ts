@@ -140,14 +140,18 @@ export interface TimingRange {
   min: number
   max: number
   step?: number
+  integer?: boolean
 }
 
+/** The server's settings contract (`catalog.py`); the Studio takes its limits from here. */
 export interface Capabilities {
   sensors: string[]
   motions: string[]
   voices: string[]
   battery: boolean
-  timing_ranges: Partial<Record<TimingKey, TimingRange>>
+  timing_ranges: Partial<Record<SettingKey, TimingRange>>
+  gladia_regions: string[]
+  language_pattern: string
 }
 
 export type TimingKey =
@@ -155,6 +159,8 @@ export type TimingKey =
   | "context_reset_timeout_secs"
   | "thinking_timeout_secs"
   | "unmute_delay_secs"
+
+export type SettingKey = TimingKey | "gladia_endpointing" | "gladia_max_utterance_secs"
 
 export type ContentKind = "system_prompt" | "knowledge" | "local_context" | "personality"
 

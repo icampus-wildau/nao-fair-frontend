@@ -5,7 +5,7 @@ const applied = {
   microphone_enabled: true, stt_enabled: true, llm_enabled: true,
   listening_timeout_secs: 5, context_reset_timeout_secs: 30, thinking_timeout_secs: 15, unmute_delay_secs: 1,
   llm_model: 'gpt-6-luna', temperature: null, max_tokens: null,
-  gladia_region: 'eu', gladia_endpointing: 0.5, gladia_max_utterance_secs: 30, gladia_audio_enhancer: false, gladia_language: 'de',
+  gladia_region: 'eu-west', gladia_endpointing: 0.5, gladia_max_utterance_secs: 30, gladia_audio_enhancer: false, gladia_language: 'de',
   system_prompt_id: 'prompt', knowledge_ids: [], local_context_id: 'context', personality_id: 'personality',
   tts_replacements: [], stt_vocabulary: [], triggers: {},
 }

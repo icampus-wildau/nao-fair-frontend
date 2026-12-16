@@ -45,8 +45,6 @@ const languages = computed(() => {
   const base = [
     { id: "de", label: "Deutsch" },
     { id: "en", label: "Englisch" },
-    { id: "de-DE", label: "Deutsch (de-DE)" },
-    { id: "en-US", label: "Englisch (en-US)" },
   ]
   if (current && !base.some((item) => item.id === current)) base.push({ id: current, label: current })
   return base.sort((a, b) => a.label.localeCompare(b.label, "de"))
