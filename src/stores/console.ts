@@ -66,6 +66,8 @@ import {
 
 const APPLY_REFUSED = "Die Konfiguration wurde nicht übernommen: Das laufende Gespräch hat sie abgelehnt. Es läuft mit der bisherigen Konfiguration weiter."
 
+const APPLY_STALE = "Die Konfiguration wurde inzwischen in einem anderen Fenster geändert. Nichts wurde überschrieben, Ihre Änderungen bleiben als Entwurf offen. Bitte prüfen und erneut übernehmen."
+
 export const useConsole = defineStore("console", () => {
   const screen = ref(initialScreen())
   const address = ref<AddressField>({ value: "", dirty: false })
@@ -570,6 +572,17 @@ export const useConsole = defineStore("console", () => {
     return null
   }
 
+  /** Reads the applied state again (a window missed an event). A dirty draft is rebased, never replaced. */
+  async function refreshApplied() {
+    try {
+      const body = await api.applied()
+      const next = asApplied(body)
+      if (next) ingest({ type: "config.applied", applied: next, active_setup_id: asActiveSetupId(body) ?? screen.value.activeSetupId })
+    } catch {
+      /* The socket delivers the state as soon as the server is reachable again. */
+    }
+  }
+
   async function apply(screenName: ConfigScreen) {
     await audioQueue
     if (applying.value) return false
@@ -603,6 +616,12 @@ export const useConsole = defineStore("console", () => {
       return true
     } catch (error) {
       localApply.value = null
+      if (error instanceof ApiError && error.status === 409) {
+        // Another window applied first. Nothing was stored; the drafts stay and rebase on its state.
+        await refreshApplied()
+        setFeedback(false, APPLY_STALE)
+        return false
+      }
       // 502: the running conversation refused the new project; nothing was stored.
       setFeedback(false, error instanceof ApiError && error.status === 502 ? APPLY_REFUSED : errorText(error))
       return false

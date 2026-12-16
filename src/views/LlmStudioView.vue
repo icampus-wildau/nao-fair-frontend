@@ -390,6 +390,10 @@ async function confirmDeleteScenario() {
   if (ok && inspectedScenarioId.value === target.id) inspectedScenarioId.value = null
   if (ok && wasSelected) { scenarioName.value = ''; scenarioDescription.value = '' }
 }
+function failedPart(what: string) {
+  const reason = store.feedback && !store.feedback.ok ? ` Grund: ${store.feedback.text}` : ''
+  store.feedback = { ok: false, text: `${what}.${reason}` }
+}
 async function applyStudio() {
   if (busy.value) return
   const problem = store.validate('llm')
@@ -398,13 +402,27 @@ async function applyStudio() {
   if (store.interactionDirty) { const interactionProblem = store.validate('interactions'); if (interactionProblem) { store.feedback = { ok: false, text: interactionProblem }; return } }
   busy.value = true
   try {
+    let saved = 0
     for (const [id, draft] of [...dirtyTexts.value]) {
-      if (!(await store.saveContent(id, { name: draft.name.trim(), markdown: draft.markdown }))) return
+      if (!(await store.saveContent(id, { name: draft.name.trim(), markdown: draft.markdown }))) {
+        if (saved) failedPart(`${saved === 1 ? 'Ein Text ist' : `${saved} Texte sind`} gespeichert, aber nicht übernommen. Weitere Texte und Einstellungen wurden nicht übernommen`)
+        return
+      }
       delete textDrafts.value[id]
+      saved += 1
     }
     const languageDirty = store.llmDirty || store.contentDirty || store.llmContentPending
-    if (languageDirty && !(await store.apply('llm'))) return
-    if (store.interactionDirty) await store.apply('interactions')
+    const interactionsDirty = store.interactionDirty
+    // Language and interactions are two requests; each answer says what was and was not applied.
+    if (languageDirty && !(await store.apply('llm'))) {
+      failedPart(`${saved ? 'Die Texte sind gespeichert, ' : ''}Sprache und Modell wurden nicht übernommen${interactionsDirty ? ', die Interaktionen ebenfalls nicht' : ''}`)
+      return
+    }
+    if (interactionsDirty && !(await store.apply('interactions'))) {
+      failedPart(languageDirty ? 'Sprache und Modell sind übernommen, die Interaktionen nicht' : 'Die Interaktionen wurden nicht übernommen')
+      return
+    }
+    if (languageDirty && interactionsDirty) store.feedback = { ok: true, text: 'Sprache, Modell und Interaktionen sind übernommen.' }
   } finally { busy.value = false; store.contentDirty = dirtyTexts.value.length > 0 }
 }
 async function resetStudio() {
