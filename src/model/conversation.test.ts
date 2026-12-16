@@ -202,4 +202,21 @@ describe("conversation from the operator channel", () => {
     )
     expect(said(state)).toEqual(["visitor:Hallo", "nao:Hi"])
   })
+
+  it("scripted lines (phrase, dialog, announcement) show as NAO lines, live and from the snapshot", () => {
+    const scripted = (content: string, source: string): HistoryEntry => ({ role: "assistant", content, source, interrupted: false })
+    const live = play(
+      joined(),
+      event("external_speech_started", null, "", { source: "phrase", display_state: "speaking" }),
+      event("external_speech_ended", null, "Willkommen am Stand!", { source: "phrase", details: { history: true, speaking: false } }),
+      event("external_speech_started", null, "", { source: "dialog" }),
+      // A line that never sounded stays out of the history and out of the window.
+      event("external_speech_ended", null, "", { source: "dialog", details: { history: false, speaking: false } }),
+      event("external_speech_ended", null, "Erste Zeile.", { source: "dialog", details: { history: true, speaking: false } }),
+    )
+    expect(said(live)).toEqual(["nao:Willkommen am Stand!", "nao:Erste Zeile."])
+    const rejoined = joinConversation(live, { snapshot: { display_state: "idle", history: [scripted("Willkommen am Stand!", "phrase"), scripted("Von vorn.", "announcement")] } })
+    expect(said(rejoined)).toEqual(["nao:Willkommen am Stand!", "nao:Von vorn."])
+    expect(said(play(rejoined, event("history_cleared", null, "api")))).toEqual([])
+  })
 })

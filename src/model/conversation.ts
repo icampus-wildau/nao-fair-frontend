@@ -277,6 +277,14 @@ export function applyConversationEvent(previous: Conversation, event: SessionEve
       state.transient = []
       if (state.turn) state.turn.forgotten = true
       return state
+    case "external_speech_ended": {
+      // A scripted line of the robot (fixed phrase, dialog line, announcement) entered
+      // Zuruf's history; it belongs to no turn. During an unsettled turn Zuruf adds it
+      // after that turn: the next `ready` brings the exact order.
+      const details = (event.details ?? {}) as { history?: unknown }
+      if (details.history === true && event.text.trim()) append(state, [line(state, "nao", event.text.trim())])
+      return state
+    }
   }
   if (event.kind === "error") {
     if (!QUIET_ERRORS.has(event.text)) state.error = errorMessage(event.text)
