@@ -58,7 +58,6 @@ function picture(partial: Partial<Picture> & Pick<Picture, "connection">): Pictu
     type: "picture",
     sequence: partial.sequence ?? 1,
     applied: partial.applied ?? applied(),
-    active_setup_id: partial.active_setup_id ?? null,
     ...partial,
   }
 }
@@ -72,9 +71,7 @@ const CONNECTED = { state: "connected" as const, address: "10.0.0.8", name: "NAO
 describe("screen model", () => {
   it("keeps the Zuruf session when the robot changes the autostart switch", () => {
     const state = reduce(initialScreen(), picture({ connection: CONNECTED, zuruf_session: { id: "s1" } }))
-    const updated = reduce(state, {
-      type: "config.applied", applied: { ...applied(), autostart_enabled: false }, active_setup_id: null,
-    })
+    const updated = reduce(state, { type: "config.applied", applied: { ...applied(), autostart_enabled: false } })
     expect(updated.zurufSession).toEqual({ id: "s1" })
     expect(updated.applied?.autostart_enabled).toBe(false)
   })

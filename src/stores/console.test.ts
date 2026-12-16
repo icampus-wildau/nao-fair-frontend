@@ -53,7 +53,7 @@ describe("Apply against a stale revision", () => {
     const state = { applied: applied(5, { volume: 42 }), reply: (call: Call) => (call.path === "/api/config/apply" ? { status: 409, body: { detail: "revision mismatch" } } : null) }
     const calls = server(state)
     const store = useConsole()
-    store.ingest({ type: "config.applied", applied: applied(4), active_setup_id: null })
+    store.ingest({ type: "config.applied", applied: applied(4) })
     store.patchLlm({ llm_model: "mine" })
     expect(store.llmDirty).toBe(true)
 
@@ -82,7 +82,7 @@ describe("Apply against a stale revision", () => {
     }
     const calls = server(state)
     const store = useConsole()
-    store.ingest({ type: "config.applied", applied: applied(4), active_setup_id: null })
+    store.ingest({ type: "config.applied", applied: applied(4) })
     store.patchLlm({ llm_model: "mine" })
     expect(await store.apply("llm")).toBe(false)
     expect(await store.apply("llm")).toBe(true)
@@ -94,7 +94,7 @@ describe("Apply against a stale revision", () => {
   it("does not say the other window applied when the server refused a value", async () => {
     server({ applied: applied(4), reply: (call) => (call.path === "/api/config/apply" ? { status: 422, body: { detail: "Temperatur: ungültig" } } : null) })
     const store = useConsole()
-    store.ingest({ type: "config.applied", applied: applied(4), active_setup_id: null })
+    store.ingest({ type: "config.applied", applied: applied(4) })
     store.patchLlm({ llm_model: "mine" })
     expect(await store.apply("llm")).toBe(false)
     expect(store.feedback?.text).toBe("Temperatur: ungültig")

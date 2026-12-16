@@ -8,7 +8,6 @@ export const router = createRouter({
     { path: "/roboter", component: () => import("./views/RobotView.vue") },
     { path: "/llm", component: () => import("./views/LlmStudioView.vue") },
     { path: "/interaktionen", redirect: "/llm?abschnitt=interactions" },
-    { path: "/setups", redirect: "/llm?abschnitt=scenario" },
     { path: "/system", component: () => import("./views/SystemView.vue") },
     { path: "/schluessel", redirect: "/system?abschnitt=schluessel" },
   ],

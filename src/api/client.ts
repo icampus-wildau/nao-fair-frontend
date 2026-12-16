@@ -7,12 +7,8 @@ import type {
   Connection,
   ContentItem,
   ContentKind,
-  Preset,
-  PresetKind,
   SecretSlot,
   SecretSlotId,
-  Setup,
-  SetupSlots,
 } from "../model/types"
 import { SPEECH_SPEED_RANGE } from "../model/types"
 import { normalizeApplied } from "../model/screen"
@@ -57,7 +53,7 @@ function listOf(body: unknown): unknown[] {
   if (Array.isArray(body)) return body
   if (!body || typeof body !== "object") return []
   const record = body as Record<string, unknown>
-  for (const key of ["items", "content", "presets", "setups", "results", "data"]) {
+  for (const key of ["items", "content", "results", "data"]) {
     if (Array.isArray(record[key])) return record[key]
   }
   return []
@@ -65,10 +61,6 @@ function listOf(body: unknown): unknown[] {
 
 function text(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback
-}
-
-function nullableId(value: unknown): string | null {
-  return typeof value === "string" && value ? value : null
 }
 
 export function errorText(error: unknown): string {
@@ -146,62 +138,6 @@ export function asContent(body: unknown): ContentItem[] {
   })
 }
 
-const PRESET_KINDS: PresetKind[] = [
-  "system_prompt",
-  "knowledge_bundle",
-  "local_context",
-  "personality",
-  "llm",
-  "voice",
-  "stt_vocabulary",
-  "tts_replacements",
-  "interaction_mappings",
-]
-
-export function asPresets(body: unknown): Preset[] {
-  return listOf(body).flatMap((item) => {
-    if (!item || typeof item !== "object") return []
-    const record = item as Record<string, unknown>
-    if (typeof record.id !== "string" || !PRESET_KINDS.includes(record.kind as PresetKind)) return []
-    const payload = record.payload && typeof record.payload === "object" ? record.payload as Record<string, unknown> : {}
-    return [{
-      id: record.id,
-      kind: record.kind as PresetKind,
-      name: text(record.name, "Ohne Namen"),
-      description: text(record.description),
-      payload,
-    }]
-  })
-}
-
-const SLOT_KEYS: (keyof SetupSlots)[] = [
-  "system_prompt",
-  "knowledge_bundle",
-  "local_context",
-  "personality",
-  "llm",
-  "voice",
-  "stt_vocabulary",
-  "tts_replacements",
-  "interaction_mappings",
-]
-
-function slotValue(record: Record<string, unknown>, key: keyof SetupSlots): string | null {
-  const slots = record.preset_ids && typeof record.preset_ids === "object" ? record.preset_ids as Record<string, unknown> : record.slots && typeof record.slots === "object" ? record.slots as Record<string, unknown> : null
-  return nullableId(slots?.[key] ?? record[`${key}_preset_id`] ?? record[`${key}_id`])
-}
-
-export function asSetups(body: unknown): Setup[] {
-  return listOf(body).flatMap((item) => {
-    if (!item || typeof item !== "object") return []
-    const record = item as Record<string, unknown>
-    if (typeof record.id !== "string") return []
-    const slots = {} as SetupSlots
-    for (const key of SLOT_KEYS) slots[key] = slotValue(record, key)
-    return [{ id: record.id, name: text(record.name, "Ohne Namen"), description: text(record.description), slots }]
-  })
-}
-
 export function asScenarios(body: unknown): Scenario[] {
   return listOf(body).flatMap((item) => {
     if (!item || typeof item !== "object") return []
@@ -230,18 +166,6 @@ export function asSecrets(body: unknown): SecretSlot[] {
     { slot: "openai", status: found.get("openai") ?? "missing" },
     { slot: "gladia", status: found.get("gladia") ?? "missing" },
   ]
-}
-
-export function asActiveSetupId(body: unknown): string | null {
-  if (!body || typeof body !== "object") return null
-  const record = body as Record<string, unknown>
-  return nullableId(record.active_setup_id)
-}
-
-function setupBody(input: { name: string; description: string; slots: SetupSlots }) {
-  const preset_ids: Record<string, string> = {}
-  for (const key of SLOT_KEYS) if (input.slots[key]) preset_ids[key] = input.slots[key]!
-  return { name: input.name, description: input.description, preset_ids }
 }
 
 export interface ProgramInstall {
@@ -322,19 +246,6 @@ export const api = {
     return updated[0] ?? null
   },
   deleteScenario: (id: string) => request<unknown>(`/api/scenarios/${id}`, { method: "DELETE", body: JSON.stringify({ confirm: true }) }),
-  listPresets: async () => asPresets(await request<unknown>("/api/presets")),
-  createPreset: (input: { kind: PresetKind; name: string; description: string; payload: Record<string, unknown> }) =>
-    request<unknown>("/api/presets", { method: "POST", body: JSON.stringify(input) }),
-  updatePreset: (id: string, input: { name?: string; description?: string; payload?: Record<string, unknown> }) =>
-    request<unknown>(`/api/presets/${id}`, { method: "PUT", body: JSON.stringify(input) }),
-  deletePreset: (id: string, replacement?: string) => request<unknown>(`/api/presets/${id}${replacement ? `?replacement_id=${encodeURIComponent(replacement)}` : ""}`, { method: "DELETE" }),
-  listSetups: async () => asSetups(await request<unknown>("/api/setups")),
-  createSetup: (input: { name: string; description: string; slots: SetupSlots }) =>
-    request<unknown>("/api/setups", { method: "POST", body: JSON.stringify(setupBody(input)) }),
-  updateSetup: (id: string, input: { name: string; description: string; slots: SetupSlots }) =>
-    request<unknown>(`/api/setups/${id}`, { method: "PUT", body: JSON.stringify(setupBody(input)) }),
-  deleteSetup: (id: string) => request<unknown>(`/api/setups/${id}`, { method: "DELETE", body: JSON.stringify({ confirm: true }) }),
-  activateSetup: (id: string) => request<unknown>(`/api/setups/${id}/activate`, { method: "POST" }),
   secrets: async () => asSecrets(await request<unknown>("/api/secrets")),
   putSecret: (slot: SecretSlotId, value: string) =>
     request<unknown>(`/api/secrets/${slot}`, { method: "PUT", body: JSON.stringify({ value }) }),

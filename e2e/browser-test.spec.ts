@@ -457,7 +457,7 @@ test("the disconnected dashboard opens tests without starting a microphone", asy
 test("a connected NAO keeps the dashboard focused on the robot", async ({ page, request }) => {
   await page.goto("/")
   await expect(page.getByRole("button", { name: "Gespräch starten", exact: true })).toBeDisabled()
-  await request.post("/api/test/driver", { data: { events: [{ type: "picture", connection: { state: "connected", address: "192.0.2.10" }, conversation_state: "idle" }] } })
+  await request.post("/api/test/driver", { data: { events: [{ type: "picture", connection: { state: "connected", address: "192.0.2.10" } }] } })
   await expect(page.getByRole("button", { name: "Gespräch starten", exact: true })).toBeEnabled()
   await expect(page.getByRole("link", { name: "Gespräch ohne NAO testen" })).toHaveCount(0)
   await page.getByRole("link", { name: "System", exact: true }).click()

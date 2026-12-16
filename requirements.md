@@ -23,8 +23,9 @@ robot names, battery levels, connection success, or sensor activity.
 
 Studio contains **Szenario**, **System-Prompt**, **Hintergrundwissen**,
 **Örtlicher Kontext**, **Persönlichkeit**, **TTS-Ersetzungen**, **STT-Vokabular**,
-**Modell / Generierung**, **Interaktionen**, and **Dialoge**. Legacy `/setups`,
-`/interaktionen`, and `/schluessel` paths redirect to their current locations.
+**Modell / Generierung**, **Interaktionen**, and **Dialoge**. The `/interaktionen` and
+`/schluessel` paths redirect to their current locations. Presets and setups are gone
+(vschroeter/Zuruf#500); `/setups` is no route any more.
 
 Keep the established compact visual system: charcoal header, neutral surfaces,
 lime active states, thin dividers, squared controls, and IBM Plex typography.
@@ -66,7 +67,19 @@ contrast. Use shared controls and tokens from the existing app.
   no transcript. Opening/reconnecting a browser replaces its lines with
   `ready.snapshot`, so a transcription-only line (LLM off) may vanish. The app joins
   as `control` but sends no conversation commands over that channel: actions stay
-  on Fair's HTTP routes. Retention follows the server's "Conversation transitions".
+  on Fair's HTTP routes. Retention follows the server's "Conversation transitions":
+  a robot or language Apply, stop-and-clear, a spoken stop, the idle reset, a
+  disconnect and a server restart empty the lines; stop, stop speech, interaction
+  Apply, the sliders and a dialog reset keep them. Interim and transcription-only
+  lines are shown live and not retained.
+- A robot conversation starts only on an operator action (start button, typed
+  message, bound sensor); there is no wakeword and no voice barge-in. The dashboard
+  shows the follow-up window that opens after an answer. Spoken stop commands accept
+  the robot's name and the aliases NAO, Nau and Now; the lines keep what the visitor
+  said. Failed turns get Zuruf's default spoken feedback and an `action.failed`
+  `conversation` notice; the app invents no messages of its own. See the server's
+  [behavior at a glance](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#conversation-behavior-at-a-glance)
+  and [remaining limits](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#remaining-limits).
 - Sensor display uses the seven supported sensors, including the top-down head
   view. Press indicators are transient feedback, not event history.
 - Roboter groups audio/speech, conversation controls and timers, recognition,
@@ -128,8 +141,7 @@ host-key and password steps; assignment sync uses the existing NAOqi connection.
 **Gespräch ohne NAO testen** opens the tests while disconnected. Only
 **Mikrofontest starten** requests the microphone and starts the cloud pipeline.
 **Test beenden** or leaving the test area releases it. Show transcript, input
-level, and browser speech (until vschroeter/Zuruf#498 a timing stand-in without
-sound); **Weiter zuhören** opens the next turn once the answer has been played.
+level, and browser speech synthesis; **Weiter zuhören** opens the next turn once the answer has been played.
 Provide clear errors for missing prerequisites (localhost/HTTPS, microphone,
 keys) and for a server that refuses the test's extensions.
 This browser test is distinct from the deterministic test-server driver.
@@ -142,8 +154,12 @@ client `src/model/types.ts`/`src/api/client.ts`. A picture replaces reported sta
 on open/reconnect. Config/content/scenarios and known robots persist on the
 server; the transcript is Zuruf's session history only; optional draft/UI state is browser-local.
 
-Reuse Vue, Pinia, CodeMirror, and the existing NAO/Pipecat adapters. The server
-uses SQLite directly. The local operator app has no login and binds to localhost
+Reuse Vue, Pinia, CodeMirror and `zuruf-client`. The server embeds one Zuruf
+conversation (no Pipecat of its own; see the server's
+[architecture](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#architecture))
+and uses SQLite directly. The app checks `GET /api/system` `api_version` (3 since
+vschroeter/Zuruf#500) and asks for a server restart when it is older; there is no
+fallback to an older protocol. The local operator app has no login and binds to localhost
 by default; do not describe a LAN authentication layer as already implemented.
 PDF/RAG ingestion, a visitor kiosk, fleets, and historical telemetry remain
 outside current scope.

@@ -60,7 +60,7 @@ function applied(revision = 3, overrides: Partial<Applied> = {}): Applied {
 }
 
 function picture(partial: Partial<Picture> & Pick<Picture, "connection">): Picture {
-  return { type: "picture", sequence: 1, applied: applied(), active_setup_id: null, ...partial }
+  return { type: "picture", sequence: 1, applied: applied(), ...partial }
 }
 
 const connected = { state: "connected" as const, address: "192.0.2.10", name: "Milo", failure: null }
@@ -98,7 +98,7 @@ describe("baseline: transcript and Apply", () => {
 
   it("B3 RETAINED: a slider or interaction config.applied leaves the conversation alone", () => {
     const state = reduce(initialScreen(), picture({ connection: connected, zuruf_session: { id: "s1" } }))
-    const next = reduce(state, { type: "config.applied", applied: applied(4, { volume: 41 }), active_setup_id: null })
+    const next = reduce(state, { type: "config.applied", applied: applied(4, { volume: 41 }) })
     expect(next.zurufSession).toEqual({ id: "s1" })
     expect(said(talking())).toEqual(["visitor:Frage", "nao:Antwort"])
   })
@@ -160,7 +160,7 @@ describe("baseline: interruption and disconnect", () => {
 describe("baseline: stale revision", () => {
   it("D2 INVERTED: the reducer ignores a config.applied older than the shown revision", () => {
     const newer = reduce(initialScreen(), picture({ connection: disconnected, applied: applied(5) }))
-    const next = reduce(newer, { type: "config.applied", applied: applied(4), active_setup_id: null })
+    const next = reduce(newer, { type: "config.applied", applied: applied(4) })
     expect(next.applied?.revision).toBe(5)
   })
 

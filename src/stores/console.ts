@@ -4,7 +4,6 @@ import { useConversation } from "./conversation"
 import {
   api,
   ApiError,
-  asActiveSetupId,
   asApplied,
   asCapabilities,
   asConnection,
@@ -317,7 +316,7 @@ export const useConsole = defineStore("console", () => {
       const report = await api.system(probe)
       if (typeof report.api_version !== "number") throw new Error("Der laufende Server liefert keine Versionsinformation. Bitte den Server neu starten.")
       systemReport.value = report
-      backendOutdated.value = report.api_version < 2
+      backendOutdated.value = report.api_version < 3
       systemError.value = null
       if (serverLine.value && /Server|not found|kennt diese Funktion/i.test(serverLine.value)) serverLine.value = null
     } catch (error) {
@@ -438,7 +437,7 @@ export const useConsole = defineStore("console", () => {
       if (connection) ingest({ type: "connection.changed", connection })
       const applied = asApplied(appliedBody)
       if (applied && !pictureSeen.value) {
-        screen.value = { ...screen.value, applied: normalizeApplied(applied), activeSetupId: asActiveSetupId(appliedBody) ?? screen.value.activeSetupId }
+        screen.value = { ...screen.value, applied: normalizeApplied(applied) }
         if (!robotDraft.value) robotDraft.value = robotDraftFrom(applied)
         if (!llmDraft.value) llmDraft.value = llmDraftFrom(applied)
         if (!interactionDraft.value) interactionDraft.value = interactionsDraftFrom(applied)
@@ -577,7 +576,7 @@ export const useConsole = defineStore("console", () => {
     try {
       const body = await api.applied()
       const next = asApplied(body)
-      if (next) ingest({ type: "config.applied", applied: next, active_setup_id: asActiveSetupId(body) ?? screen.value.activeSetupId })
+      if (next) ingest({ type: "config.applied", applied: next })
     } catch {
       /* The socket delivers the state as soon as the server is reachable again. */
     }
@@ -604,11 +603,7 @@ export const useConsole = defineStore("console", () => {
       const body = await api.apply(screenName, draft, applied.revision)
       const next = asApplied(body)
       if (next) {
-        ingest({
-          type: "config.applied",
-          applied: next,
-          active_setup_id: asActiveSetupId(body) ?? screen.value.activeSetupId,
-        })
+        ingest({ type: "config.applied", applied: next })
       }
       localApply.value = null
       if (screenName === "llm") await loadAppliedContent()
@@ -655,7 +650,7 @@ export const useConsole = defineStore("console", () => {
         window.setTimeout(() => { if (audioState.value[key] === "saved") audioState.value[key] = "" }, 2500)
         const next = asApplied(body)
         if (next && (!screen.value.applied || next.revision > screen.value.applied.revision)) {
-          ingest({ type: "config.applied", applied: next, active_setup_id: asActiveSetupId(body) ?? screen.value.activeSetupId })
+          ingest({ type: "config.applied", applied: next })
         }
       } catch (error) {
         audioState.value[key] = "error"

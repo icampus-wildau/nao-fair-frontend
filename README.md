@@ -38,7 +38,9 @@ pnpm run build   # writes dist/; the fair server serves it on the next start
 
 Under **System → Tests**, **Mikrofontest starten** runs the applied pipeline with a transcript and input level. Opening the tests does not start the microphone. **Test beenden**, or leaving the test area, releases it. With no robot connected, **Gespräch ohne NAO testen** on the dashboard opens that screen.
 
-The page (`src/api/browser-test.ts`) claims the test over the server's socket `/api/browser-test` and calls its Zuruf session with the OpenAI Agents SDK over WebRTC, text output and Zuruf's extensions `input.activate`, `state` and `output_text.played`. Speech output is not connected yet: `TimedSpeaker` reports each sentence as played after a time that grows with its length (vschroeter/Zuruf#498 replaces it with speech synthesis).
+The page (`src/api/browser-test.ts`) claims the test over the server's socket `/api/browser-test` and calls its Zuruf session with the OpenAI Agents SDK over WebRTC, text output and Zuruf's extensions `input.activate`, `state` and `output_text.played`. The browser speaks each sentence with speech synthesis (`src/api/browser-speech.ts`) and reports it as played when it ends.
+
+The robot's conversation runs in the server as one embedded Zuruf session; this app only reads it over `/api/zuruf` and sends commands over Fair's HTTP routes. How the conversation starts (manual activation only), which name aliases stop commands accept, when the lines are kept or cleared, Zuruf's default spoken feedback and the remaining limits are in the server's [behavior: architecture](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#architecture).
 
 Requirements are the [server setup](https://github.com/icampus-wildau/nao-fair-server#test-the-conversation-without-a-nao), the API keys, and microphone permission on localhost or HTTPS.
 

@@ -16,8 +16,13 @@ these documents are in the `icampus-wildau/nao-fair-server` repository.
   drafts; Apply changes runtime configuration.
 - The four main areas are Dashboard, Roboter, LLM-Studio, and System. Interactions,
   dialogs, and scenarios live within Studio; legacy paths redirect there.
+- One conversation implementation: the server's embedded Zuruf session. The app
+  joins `/api/zuruf` as `control` only, never as a device. Presets, setups, the transcript
+  relay and the browser PCM socket are gone (vschroeter/Zuruf#500); do not add
+  fallbacks for old payloads or an older `api_version`.
 - Update `src/model/types.ts`, `src/api/client.ts`, and server payloads together
-  when changing the API. Keep tests for reconnects and revision conflicts relevant.
+  when changing the API, and raise the server's `api_version` with a removal. Keep
+  tests for reconnects and revision conflicts relevant.
 - `docs/ux-*-2026-10-29.md` are historical reports, not current requirements.
 
 Run the checks listed in the README for the affected layer. Browser tests use a
