@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useConsole } from '../stores/console'
 
 const store = useConsole()
-const fields = [
+const fields = computed(() => [
   { key: 'volume', label: 'Lautstärke', min: 0, max: 100, step: 1, unit: '%' },
-  { key: 'speech_speed', label: 'Sprechtempo', min: 50, max: 200, step: 1, unit: '%' },
-] as const
+  { key: 'speech_speed', label: 'Sprechtempo', ...store.speechSpeedRange, unit: '%' },
+] as const)
 
 // Writing the value back while the pointer is down ends the drag. The browser
 // keeps the thumb; the number beside it still follows the draft.

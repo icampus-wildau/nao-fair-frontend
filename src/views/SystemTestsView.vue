@@ -28,7 +28,7 @@ function contentName(id: string | null) {
         <div><dt>Szenario</dt><dd>{{ store.selectedScenario?.name || "Kein Szenario" }} <span v-for="badge in store.scenarioStatusBadges" :key="badge" class="badge">{{ badge }}</span></dd></div>
         <div><dt>Konfigurationsstand</dt><dd class="num">Revision {{ applied.revision }}</dd></div>
         <div><dt>Sprachmodell</dt><dd>{{ applied.llm_enabled ? applied.llm_model : "Ausgeschaltet" }}</dd></div>
-        <div><dt>Erkennungssprache</dt><dd>{{ applied.gladia_language }}</dd></div>
+        <div><dt>Erkennungssprache</dt><dd>{{ applied.language }}</dd></div>
         <div><dt>System-Prompt</dt><dd>{{ contentName(applied.system_prompt_id) }}</dd></div>
         <div><dt>Persönlichkeit</dt><dd>{{ contentName(applied.personality_id) }}</dd></div>
         <div><dt>Hintergrundwissen</dt><dd>{{ applied.knowledge_ids.map(contentName).join(", ") || "Keines" }}</dd></div>

@@ -14,6 +14,7 @@ import type {
   Setup,
   SetupSlots,
 } from "../model/types"
+import { SPEECH_SPEED_RANGE } from "../model/types"
 import { normalizeApplied } from "../model/screen"
 
 export class ApiError extends Error {
@@ -121,6 +122,7 @@ export function asCapabilities(body: unknown): Capabilities | null {
     voices: Array.isArray(record.voices) ? record.voices.map(String) : [],
     battery: record.battery === true,
     timing_ranges: record.timing_ranges && typeof record.timing_ranges === "object" ? record.timing_ranges : {},
+    speech_speed_range: record.speech_speed_range && typeof record.speech_speed_range === "object" ? record.speech_speed_range : SPEECH_SPEED_RANGE,
     gladia_regions: Array.isArray(record.gladia_regions) ? record.gladia_regions.map(String) : [],
     language_pattern: typeof record.language_pattern === "string" ? record.language_pattern : "",
   }

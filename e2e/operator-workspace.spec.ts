@@ -36,13 +36,13 @@ test('draft recovery is explicit and confirmed discard never resurrects a draft'
   await page.goto('/roboter')
   const state = (await (await request.get('/api/config/applied')).json()).applied
   const timing = page.getByRole('spinbutton', { name: 'Zuhör-Timeout', exact: true })
-  const value = state.listening_timeout_secs === 17.5 ? '18.5' : '17.5'
+  const value = state.listen_seconds === 17.5 ? '18.5' : '17.5'
   await timing.fill(value)
   await expect.poll(async () => page.evaluate(() => localStorage.getItem('nao-fair.draft-backup'))).toContain(value)
   page.once('dialog', dialog => dialog.accept())
   await page.reload()
   await expect(page.getByRole('region', { name: 'Entwurf wiederherstellen' })).toBeVisible()
-  await expect(timing).toHaveValue(String(state.listening_timeout_secs))
+  await expect(timing).toHaveValue(String(state.listen_seconds))
   await page.getByRole('button', { name: 'Wiederherstellen', exact: true }).click()
   await expect(timing).toHaveValue(value)
   page.once('dialog', dialog => dialog.accept())

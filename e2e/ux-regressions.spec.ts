@@ -58,13 +58,13 @@ test('notifications and connection failures never change header or panel positio
 test('audio saves only its own field while other robot settings remain staged', async ({ page, request }) => {
   await page.goto('/roboter')
   const original = (await (await request.get('/api/config/applied')).json()).applied
-  const timeout = original.listening_timeout_secs === 11.5 ? 12.5 : 11.5
+  const timeout = original.listen_seconds === 11.5 ? 12.5 : 11.5
   await page.getByRole("spinbutton", { name: "Zuhör-Timeout", exact: true }).fill(String(timeout))
   await page.getByLabel('Sprechtempo', { exact: true }).fill('135')
   await page.getByLabel('Sprechtempo', { exact: true }).dispatchEvent('change')
   await expect.poll(async () => (await (await request.get('/api/config/applied')).json()).applied.speech_speed).toBe(135)
   const next = (await (await request.get('/api/config/applied')).json()).applied
-  expect(next.listening_timeout_secs).toBe(original.listening_timeout_secs)
+  expect(next.listen_seconds).toBe(original.listen_seconds)
   await expect(page.getByRole("spinbutton", { name: "Zuhör-Timeout", exact: true })).toHaveValue(String(timeout))
   await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click()
   await expect(page.getByLabel('Sprechtempo', { exact: true })).toHaveValue('135')

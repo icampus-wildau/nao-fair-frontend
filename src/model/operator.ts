@@ -8,9 +8,9 @@ export const PRESET_LABELS: Record<PresetKind, string> = {
 }
 export const FIELD_LABELS: Record<string, string> = {
   volume: 'Lautstärke', speech_speed: 'Sprechtempo', tts_language: 'Sprache', posture: 'Haltung', microphone_enabled: 'Mikrofon', stt_enabled: 'Spracherkennung', llm_enabled: 'Modell im Gespräch',
-  listening_timeout_secs: 'Zuhör-Timeout', context_reset_timeout_secs: 'Kontext zurücksetzen bei Inaktivität nach', thinking_timeout_secs: 'Max. LLM-Antwortzeit', unmute_delay_secs: 'Mikrofon-Reaktivierung nach TTS',
-  llm_model: 'Modell', temperature: 'Temperatur', max_tokens: 'Maximale Antwort', gladia_region: 'Gladia-Region', gladia_endpointing: 'Endpunktung', gladia_max_utterance_secs: 'Maximale Äußerung',
-  gladia_audio_enhancer: 'Audioverbesserung', gladia_language: 'Erkennungssprache', system_prompt_id: 'System-Prompt', knowledge_ids: 'Hintergrundwissen', local_context_id: 'Örtlicher Kontext', personality_id: 'Persönlichkeit',
+  listen_seconds: 'Zuhör-Timeout', history_reset_seconds: 'Kontext zurücksetzen bei Inaktivität nach', response_timeout_seconds: 'Max. LLM-Antwortzeit', follow_up_delay_seconds: 'Mikrofon-Reaktivierung nach TTS',
+  llm_model: 'Modell', temperature: 'Temperatur', max_tokens: 'Maximale Antwort', region: 'Gladia-Region', endpointing_seconds: 'Endpunktung', max_utterance_seconds: 'Maximale Äußerung',
+  audio_enhancer: 'Audioverbesserung', language: 'Erkennungssprache', system_prompt_id: 'System-Prompt', knowledge_ids: 'Hintergrundwissen', local_context_id: 'Örtlicher Kontext', personality_id: 'Persönlichkeit',
   tts_replacements: 'TTS-Ersetzungen', stt_vocabulary: 'STT-Vokabular', triggers: 'Sensorzuordnungen', dialogs: 'Dialoge', active_dialog_id: 'Aktiver Dialog', autostart_enabled: 'Aktiviert im Autostart', name: 'Name', description: 'Beschreibung', slots: 'Preset-Auswahl', delivery: 'Wiedergabe', yield_next: 'Laufende Zeile nicht unterbrechen', phrase: 'Wortlaut',
 }
 export function valueLabel(value: unknown, library: readonly { id: string; name: string }[] = []): string {
@@ -34,7 +34,7 @@ export function presetPayload(kind: PresetKind, robot: RobotDraft | null, llm: L
   if (kind === 'local_context') return { content_id: llm.local_context_id }
   if (kind === 'personality') return { content_id: llm.personality_id }
   if (kind === 'tts_replacements') return { replacements: llm.tts_replacements }
-  const stt = { gladia_region: llm.gladia_region, gladia_endpointing: llm.gladia_endpointing, gladia_max_utterance_secs: llm.gladia_max_utterance_secs, gladia_audio_enhancer: llm.gladia_audio_enhancer, gladia_language: llm.gladia_language }
+  const stt = { region: llm.region, endpointing_seconds: llm.endpointing_seconds, max_utterance_seconds: llm.max_utterance_seconds, audio_enhancer: llm.audio_enhancer, language: llm.language }
   if (kind === 'stt_vocabulary') return { ...stt, terms: llm.stt_vocabulary }
   return { ...stt, llm_model: llm.llm_model, temperature: llm.temperature, max_tokens: llm.max_tokens }
 }

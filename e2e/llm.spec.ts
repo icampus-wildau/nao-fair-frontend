@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test'
 const applied = {
   revision: 1, volume: 50, speech_speed: 100, tts_language: 'de', posture: 'stand',
   microphone_enabled: true, stt_enabled: true, llm_enabled: true,
-  listening_timeout_secs: 5, context_reset_timeout_secs: 30, thinking_timeout_secs: 15, unmute_delay_secs: 1,
+  listen_seconds: 5, history_reset_seconds: 30, response_timeout_seconds: 15, follow_up_delay_seconds: 1,
   llm_model: 'gpt-6-luna', temperature: null, max_tokens: null,
-  gladia_region: 'eu-west', gladia_endpointing: 0.5, gladia_max_utterance_secs: 30, gladia_audio_enhancer: false, gladia_language: 'de',
+  region: 'eu-west', endpointing_seconds: 0.5, max_utterance_seconds: 30, audio_enhancer: false, language: 'de',
   system_prompt_id: 'prompt', knowledge_ids: [], local_context_id: 'context', personality_id: 'personality',
   tts_replacements: [], stt_vocabulary: [], triggers: {},
 }

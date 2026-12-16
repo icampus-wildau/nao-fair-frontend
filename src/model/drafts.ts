@@ -9,21 +9,21 @@ export interface RobotDraft {
   microphone_enabled: boolean
   stt_enabled: boolean
   llm_enabled: boolean
-  listening_timeout_secs: number
-  context_reset_timeout_secs: number
-  thinking_timeout_secs: number
-  unmute_delay_secs: number
+  listen_seconds: number
+  history_reset_seconds: number
+  response_timeout_seconds: number
+  follow_up_delay_seconds: number
 }
 
 export interface LlmDraft {
   llm_model: string
   temperature: number | null
   max_tokens: number | null
-  gladia_region: string
-  gladia_endpointing: number
-  gladia_max_utterance_secs: number
-  gladia_audio_enhancer: boolean
-  gladia_language: string
+  region: string
+  endpointing_seconds: number
+  max_utterance_seconds: number
+  audio_enhancer: boolean
+  language: string
   system_prompt_id: string | null
   knowledge_ids: string[]
   local_context_id: string | null
@@ -49,12 +49,12 @@ export const DEFAULT_GLADIA_REGIONS = ["eu-west", "us-west"]
 export const DEFAULT_LANGUAGE_PATTERN = "^[a-z]{2}$"
 
 const DEFAULT_RANGES: Record<SettingKey, TimingRange> = {
-  listening_timeout_secs: { min: 0.1, max: 60, step: 0.1 },
-  context_reset_timeout_secs: { min: 1, max: 3600, step: 0.5 },
-  thinking_timeout_secs: { min: 1, max: 180, step: 0.5 },
-  unmute_delay_secs: { min: 0, max: 2, step: 0.1 },
-  gladia_endpointing: { min: 0.01, max: 10, step: 0.01 },
-  gladia_max_utterance_secs: { min: 5, max: 60, step: 1, integer: true },
+  listen_seconds: { min: 0.1, max: 60, step: 0.1 },
+  history_reset_seconds: { min: 1, max: 3600, step: 0.5 },
+  response_timeout_seconds: { min: 1, max: 180, step: 0.5 },
+  follow_up_delay_seconds: { min: 0, max: 2, step: 0.1 },
+  endpointing_seconds: { min: 0.01, max: 10, step: 0.01 },
+  max_utterance_seconds: { min: 5, max: 60, step: 1, integer: true },
 }
 
 export function emptyGesture(enabled = true): GestureBinding {
@@ -101,10 +101,10 @@ export function robotDraftFrom(applied: Applied): RobotDraft {
     microphone_enabled: applied.microphone_enabled,
     stt_enabled: applied.stt_enabled,
     llm_enabled: applied.llm_enabled,
-    listening_timeout_secs: applied.listening_timeout_secs,
-    context_reset_timeout_secs: applied.context_reset_timeout_secs,
-    thinking_timeout_secs: applied.thinking_timeout_secs,
-    unmute_delay_secs: applied.unmute_delay_secs,
+    listen_seconds: applied.listen_seconds,
+    history_reset_seconds: applied.history_reset_seconds,
+    response_timeout_seconds: applied.response_timeout_seconds,
+    follow_up_delay_seconds: applied.follow_up_delay_seconds,
   }
 }
 
@@ -113,11 +113,11 @@ export function llmDraftFrom(applied: Applied): LlmDraft {
     llm_model: applied.llm_model,
     temperature: applied.temperature,
     max_tokens: applied.max_tokens,
-    gladia_region: applied.gladia_region,
-    gladia_endpointing: applied.gladia_endpointing,
-    gladia_max_utterance_secs: applied.gladia_max_utterance_secs,
-    gladia_audio_enhancer: applied.gladia_audio_enhancer,
-    gladia_language: applied.gladia_language,
+    region: applied.region,
+    endpointing_seconds: applied.endpointing_seconds,
+    max_utterance_seconds: applied.max_utterance_seconds,
+    audio_enhancer: applied.audio_enhancer,
+    language: applied.language,
     system_prompt_id: applied.system_prompt_id,
     knowledge_ids: [...applied.knowledge_ids],
     local_context_id: applied.local_context_id,

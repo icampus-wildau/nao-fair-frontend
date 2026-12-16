@@ -80,18 +80,18 @@ export interface Applied {
   microphone_enabled: boolean
   stt_enabled: boolean
   llm_enabled: boolean
-  listening_timeout_secs: number
-  context_reset_timeout_secs: number
-  thinking_timeout_secs: number
-  unmute_delay_secs: number
+  listen_seconds: number
+  history_reset_seconds: number
+  response_timeout_seconds: number
+  follow_up_delay_seconds: number
   llm_model: string
   temperature: number | null
   max_tokens: number | null
-  gladia_region: string
-  gladia_endpointing: number
-  gladia_max_utterance_secs: number
-  gladia_audio_enhancer: boolean
-  gladia_language: string
+  region: string
+  endpointing_seconds: number
+  max_utterance_seconds: number
+  audio_enhancer: boolean
+  language: string
   system_prompt_id: string | null
   knowledge_ids: string[]
   local_context_id: string | null
@@ -150,17 +150,21 @@ export interface Capabilities {
   voices: string[]
   battery: boolean
   timing_ranges: Partial<Record<SettingKey, TimingRange>>
+  speech_speed_range: TimingRange
   gladia_regions: string[]
   language_pattern: string
 }
 
 export type TimingKey =
-  | "listening_timeout_secs"
-  | "context_reset_timeout_secs"
-  | "thinking_timeout_secs"
-  | "unmute_delay_secs"
+  | "listen_seconds"
+  | "history_reset_seconds"
+  | "response_timeout_seconds"
+  | "follow_up_delay_seconds"
 
-export type SettingKey = TimingKey | "gladia_endpointing" | "gladia_max_utterance_secs"
+export type SettingKey = TimingKey | "endpointing_seconds" | "max_utterance_seconds"
+
+/** NAO's ALTextToSpeech speed in percent; the server's `catalog.SPEECH_SPEED_RANGE`. */
+export const SPEECH_SPEED_RANGE: TimingRange = { min: 50, max: 400, step: 1 }
 
 export type ContentKind = "system_prompt" | "knowledge" | "local_context" | "personality"
 
@@ -227,22 +231,22 @@ export const CONVERSATION_LABELS: Record<ConversationState, string> = {
 
 export const TIMING_FIELDS: { key: TimingKey; label: string; help: string }[] = [
   {
-    key: "listening_timeout_secs",
+    key: "listen_seconds",
     label: "Zuhör-Timeout",
     help: "Ohne erkannte Sprache wechselt NAO zu Schläft.",
   },
   {
-    key: "context_reset_timeout_secs",
+    key: "history_reset_seconds",
     label: "Kontext zurücksetzen bei Inaktivität nach",
     help: "Nach dieser Zeit im Zustand Schläft werden Kontext und Transkript gelöscht.",
   },
   {
-    key: "thinking_timeout_secs",
+    key: "response_timeout_seconds",
     label: "Max. LLM-Antwortzeit",
     help: "Längste Wartezeit auf eine Antwort des Modells.",
   },
   {
-    key: "unmute_delay_secs",
+    key: "follow_up_delay_seconds",
     label: "Mikrofon-Reaktivierung nach TTS",
     help: "Pause nach der Sprachausgabe, bevor das Mikrofon wieder offen ist.",
   },

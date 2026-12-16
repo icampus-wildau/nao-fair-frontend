@@ -58,6 +58,7 @@ import {
   type SecretSlotId,
   type ServerMessage,
   type SettingKey,
+  SPEECH_SPEED_RANGE,
   TIMING_FIELDS,
 } from "../model/types"
 
@@ -517,6 +518,7 @@ export const useConsole = defineStore("console", () => {
   }
 
   const gladiaRegions = computed(() => capabilities.value?.gladia_regions.length ? capabilities.value.gladia_regions : DEFAULT_GLADIA_REGIONS)
+  const speechSpeedRange = computed(() => capabilities.value?.speech_speed_range ?? SPEECH_SPEED_RANGE)
 
   function languageError(value: string, label: string): string | null {
     const source = capabilities.value?.language_pattern || DEFAULT_LANGUAGE_PATTERN
@@ -527,7 +529,8 @@ export const useConsole = defineStore("console", () => {
     if (screenName === "robot" && robotDraft.value) {
       const draft = robotDraft.value
       if (draft.volume < 0 || draft.volume > 100) return "Die Lautstärke liegt zwischen 0 und 100."
-      if (draft.speech_speed < 50 || draft.speech_speed > 200) return "Das Sprechtempo liegt zwischen 50 und 200 Prozent."
+      const speed = speechSpeedRange.value
+      if (!Number.isInteger(draft.speech_speed) || draft.speech_speed < speed.min || draft.speech_speed > speed.max) return `Das Sprechtempo liegt zwischen ${speed.min} und ${speed.max} Prozent.`
       const language = languageError(draft.tts_language, "Sprache")
       if (language) return language
       for (const field of TIMING_FIELDS) {
@@ -540,12 +543,12 @@ export const useConsole = defineStore("console", () => {
       if (!draft.llm_model.trim()) return "Das Modell fehlt."
       if (draft.temperature !== null && (!Number.isFinite(draft.temperature) || draft.temperature < 0 || draft.temperature > 2)) return "Die Temperatur liegt zwischen 0 und 2."
       if (draft.max_tokens !== null && (!Number.isInteger(draft.max_tokens) || draft.max_tokens < 1 || draft.max_tokens > 128000)) return "Die Antwortlänge braucht eine ganze Zahl zwischen 1 und 128000."
-      if (!gladiaRegions.value.includes(draft.gladia_region)) return `Gladia-Region: Bitte ${gladiaRegions.value.join(" oder ")} wählen.`
-      const gladiaLanguage = languageError(draft.gladia_language, "Erkennungssprache")
-      if (gladiaLanguage) return gladiaLanguage
-      const endpointing = settingError(rangeFor("gladia_endpointing"), draft.gladia_endpointing, "Endpunktung")
+      if (!gladiaRegions.value.includes(draft.region)) return `Gladia-Region: Bitte ${gladiaRegions.value.join(" oder ")} wählen.`
+      const recognitionLanguage = languageError(draft.language, "Erkennungssprache")
+      if (recognitionLanguage) return recognitionLanguage
+      const endpointing = settingError(rangeFor("endpointing_seconds"), draft.endpointing_seconds, "Endpunktung")
       if (endpointing) return endpointing
-      const utterance = settingError(rangeFor("gladia_max_utterance_secs"), draft.gladia_max_utterance_secs, "Maximale Äußerung")
+      const utterance = settingError(rangeFor("max_utterance_seconds"), draft.max_utterance_seconds, "Maximale Äußerung")
       if (utterance) return utterance
       const tts = ttsErrors(draft.tts_replacements)
       if (tts) return tts
@@ -978,6 +981,7 @@ export const useConsole = defineStore("console", () => {
     setDialogs,
     rangeFor,
     gladiaRegions,
+    speechSpeedRange,
     startConversation,
     stopConversation,
     speak,

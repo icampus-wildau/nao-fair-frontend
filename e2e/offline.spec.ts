@@ -14,7 +14,7 @@ test("robot settings apply offline, survive reload, and reset unapplied edits", 
   await timing.fill(String(changed))
   await page.getByRole("button", { name: "Lokal speichern", exact: true }).click()
   await expect(page.getByText("Lokal gespeichert. Kein Roboter verbunden.", { exact: true })).toBeVisible()
-  expect((await (await request.get("/api/config/applied")).json()).applied.listening_timeout_secs).toBe(changed)
+  expect((await (await request.get("/api/config/applied")).json()).applied.listen_seconds).toBe(changed)
   await page.reload()
   await expect(timing).toHaveValue(String(changed))
   await timing.fill("12.5")

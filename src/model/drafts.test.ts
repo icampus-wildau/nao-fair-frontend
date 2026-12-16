@@ -3,19 +3,19 @@ import { acceptAppliedDraft, sameJson, settingError, timingRange } from "./draft
 
 describe("settings contract", () => {
   it("takes limits from the server's capabilities and falls back to the contract", () => {
-    expect(timingRange({ unmute_delay_secs: { min: 0, max: 2, step: 0.1 } }, "unmute_delay_secs")).toEqual({ min: 0, max: 2, step: 0.1, integer: false })
-    expect(timingRange(undefined, "gladia_max_utterance_secs")).toEqual({ min: 5, max: 60, step: 1, integer: true })
-    expect(timingRange(undefined, "listening_timeout_secs").max).toBe(60)
+    expect(timingRange({ follow_up_delay_seconds: { min: 0, max: 2, step: 0.1 } }, "follow_up_delay_seconds")).toEqual({ min: 0, max: 2, step: 0.1, integer: false })
+    expect(timingRange(undefined, "max_utterance_seconds")).toEqual({ min: 5, max: 60, step: 1, integer: true })
+    expect(timingRange(undefined, "listen_seconds").max).toBe(60)
   })
 
   it("rejects values outside the range or fractional whole numbers, never clamps", () => {
-    const utterance = timingRange(undefined, "gladia_max_utterance_secs")
+    const utterance = timingRange(undefined, "max_utterance_seconds")
     expect(settingError(utterance, 5, "Äußerung")).toBeNull()
     expect(settingError(utterance, 60, "Äußerung")).toBeNull()
     expect(settingError(utterance, 4, "Äußerung")).toContain("5 bis 60")
     expect(settingError(utterance, 10.5, "Äußerung")).toContain("ganze Zahl")
     expect(settingError(utterance, Number.NaN, "Äußerung")).toContain("Zahl")
-    const unmute = timingRange(undefined, "unmute_delay_secs")
+    const unmute = timingRange(undefined, "follow_up_delay_seconds")
     expect(settingError(unmute, 2, "Pause")).toBeNull()
     expect(settingError(unmute, 2.1, "Pause")).toContain("0 bis 2")
   })
