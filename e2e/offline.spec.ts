@@ -140,12 +140,12 @@ test("secret values stay on the server and the browser only receives status", as
   await expect(slot.getByText("Fehlt", { exact: true })).toBeVisible()
 })
 
-test("all six screens load at desktop, tablet and phone widths without page overflow", async ({ page }) => {
+test("all five screens load at desktop, tablet and phone widths without page overflow", async ({ page }) => {
   const errors: string[] = []
   page.on("pageerror", (error) => errors.push(error.message))
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    for (const route of ["/", "/roboter", "/llm", "/interaktionen", "/setups", "/system"]) {
+    for (const route of ["/", "/roboter", "/llm", "/interaktionen", "/system"]) {
       await page.goto(route)
       await expect(page.locator("h1")).toBeVisible()
       await expect(page.locator(".top .dot")).toBeVisible()

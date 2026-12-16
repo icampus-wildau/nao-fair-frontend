@@ -120,7 +120,6 @@ export interface Picture {
   /** The open Zuruf session behind the operator channel `/api/zuruf`, or `null`. */
   zuruf_session?: ZurufSessionRef | null
   applied: Applied
-  active_setup_id: string | null
   autostart_synced?: boolean | null
   known_robots?: KnownRobot[]
   bridge_ready?: boolean | null
@@ -131,7 +130,7 @@ export type ServerMessage =
   | Picture
   | { type: "zuruf.session"; session: ZurufSessionRef | null }
   | { type: "sensor.pressed"; sensor_id: string; timestamp: string }
-  | { type: "config.applied"; applied: Applied; active_setup_id: string | null }
+  | { type: "config.applied"; applied: Applied }
   | { type: "action.completed"; action: string }
   | { type: "action.failed"; action: string; error: string }
   | { type: "connection.changed"; connection: Connection }
@@ -183,44 +182,6 @@ export interface ContentItem {
   updated_at: string | null
 }
 
-export type PresetKind =
-  | "system_prompt"
-  | "knowledge_bundle"
-  | "local_context"
-  | "personality"
-  | "llm"
-  | "voice"
-  | "stt_vocabulary"
-  | "tts_replacements"
-  | "interaction_mappings"
-
-export interface Preset {
-  id: string
-  kind: PresetKind
-  name: string
-  description: string
-  payload: Record<string, unknown>
-}
-
-export interface SetupSlots {
-  system_prompt: string | null
-  knowledge_bundle: string | null
-  local_context: string | null
-  personality: string | null
-  llm: string | null
-  voice: string | null
-  stt_vocabulary: string | null
-  tts_replacements: string | null
-  interaction_mappings: string | null
-}
-
-export interface Setup {
-  id: string
-  name: string
-  description: string
-  slots: SetupSlots
-}
-
 export type SecretSlotId = "openai" | "gladia"
 export type SecretStatus = "missing" | "environment" | "console"
 
@@ -257,18 +218,6 @@ export const TIMING_FIELDS: { key: TimingKey; label: string; help: string }[] = 
     label: "Mikrofon-Reaktivierung nach TTS",
     help: "Pause nach der Sprachausgabe, bevor das Mikrofon wieder offen ist.",
   },
-]
-
-export const SETUP_SLOT_FIELDS: { key: keyof SetupSlots; label: string; kind: PresetKind }[] = [
-  { key: "system_prompt", label: "System-Prompt", kind: "system_prompt" },
-  { key: "knowledge_bundle", label: "Hintergrundwissen", kind: "knowledge_bundle" },
-  { key: "local_context", label: "Örtlicher Kontext", kind: "local_context" },
-  { key: "personality", label: "Persönlichkeit", kind: "personality" },
-  { key: "llm", label: "LLM", kind: "llm" },
-  { key: "voice", label: "Stimme und Audio", kind: "voice" },
-  { key: "stt_vocabulary", label: "STT-Vokabular", kind: "stt_vocabulary" },
-  { key: "tts_replacements", label: "TTS-Ersetzungen", kind: "tts_replacements" },
-  { key: "interaction_mappings", label: "Interaktionen", kind: "interaction_mappings" },
 ]
 
 export const SECRET_STATUS_LABELS: Record<SecretStatus, string> = {

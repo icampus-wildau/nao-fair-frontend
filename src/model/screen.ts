@@ -26,7 +26,6 @@ export interface ScreenState {
   connection: Connection
   zurufSession: ZurufSessionRef | null
   applied: Applied | null
-  activeSetupId: string | null
   presses: Partial<Record<TriggerId, PressMark>>
   activePresses: Partial<Record<TriggerId, true>>
   pressNonce: number
@@ -81,7 +80,6 @@ export function initialScreen(): ScreenState {
     connection: { ...EMPTY_CONNECTION },
     zurufSession: null,
     applied: null,
-    activeSetupId: null,
     presses: {},
     activePresses: {},
     pressNonce: 0,
@@ -122,11 +120,7 @@ export function reduce(state: ScreenState, message: ServerMessage): ScreenState 
     case "config.applied":
       // A late report of an older revision never replaces a newer one (the picture always does).
       if (state.applied && message.applied.revision < state.applied.revision) return state
-      return {
-        ...state,
-        applied: normalizeApplied(message.applied),
-        activeSetupId: message.active_setup_id,
-      }
+      return { ...state, applied: normalizeApplied(message.applied) }
     case "action.completed":
       return { ...state, lastAction: { action: message.action, ok: true, error: null } }
     case "action.failed":
@@ -201,7 +195,6 @@ function applyPicture(state: ScreenState, picture: Picture): ScreenState {
     connection,
     zurufSession: sessionRef(picture.zuruf_session),
     applied: normalizeApplied(picture.applied),
-    activeSetupId: picture.active_setup_id,
     presses: {},
     activePresses: {},
     autostartSynced: connected ? picture.autostart_synced ?? null : null,
