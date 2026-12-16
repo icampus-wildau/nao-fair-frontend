@@ -74,8 +74,18 @@ describe("baseline: transcript and Apply", () => {
       transcript: [line("v1", "visitor", "Frage"), line("n1", "nao", "Antwort")],
     }))
 
-  it("C/D2 REPLACED: a robot or language Apply leaves the visible lines today", () => {
-    // Deliberate change (#478): D2 clears the lines on robot or language Apply.
+  it("B3 INVERTED: a robot or language Apply clears the visible lines through the server's transcript.replaced", () => {
+    // Decision #478, done in B3 (vschroeter/Zuruf#487): the server follows config.applied
+    // with transcript.replaced and no lines; the reducer never clears on config.applied alone.
+    const next = feed(
+      speaking(),
+      { type: "config.applied", applied: applied(4, { language: "en" }), active_setup_id: null },
+      { type: "transcript.replaced", sequence: 3, lines: [] },
+    )
+    expect(viewOf(next).transcript).toEqual([])
+  })
+
+  it("B3 RETAINED: a slider or interaction config.applied alone keeps the visible lines", () => {
     const next = reduce(speaking(), { type: "config.applied", applied: applied(4, { volume: 41 }), active_setup_id: null })
     expect(viewOf(next).transcript.map((item) => item.id)).toEqual(["v1", "n1"])
   })
