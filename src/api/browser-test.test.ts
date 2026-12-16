@@ -315,4 +315,48 @@ describe("playback reporter", () => {
     expect(sent).toEqual([{ type: "zuruf.output_text.played", item_id: "a", sentences: 1 }, { type: "zuruf.output_text.played", item_id: "a", done: true }])
     expect(reporter.speaking).toBe(false)
   })
+
+  // vschroeter/Zuruf#471: after a cancel and an immediate new press the device saw both a
+  // cancelled and a completed response.done. No timer: the events arrive in the order under test.
+  describe("a cancelled and a completed response.done for one item (Zuruf#471)", () => {
+    const done = (id: string, status: string) => ({ status, output: [{ type: "message", id }] })
+    function setup() {
+      const sent: Record<string, unknown>[] = []
+      const speaker = new ManualSpeaker()
+      const reporter = new PlaybackReporter(speaker, event => sent.push(event as Record<string, unknown>), () => {})
+      const played = () => sent.filter(event => event.type === "zuruf.output_text.played").map(event => `${event.item_id}:${event.done ? "done" : event.sentences}`)
+      return { sent, speaker, reporter, played }
+    }
+
+    it("cancelled first, completed late: the cut item never reports done and the next item does", () => {
+      const { speaker, reporter, played } = setup()
+      reporter.sentence({ type: "response.output_text.delta", item_id: "a", delta: "Eins." })
+      reporter.responseDone(done("a", "cancelled"))
+      expect(speaker.cancelled).toBe(1)
+      // The press that follows the cancel at once: a new answer starts.
+      reporter.sentence({ type: "response.output_text.delta", item_id: "b", delta: "Neu." })
+      reporter.responseDone(done("a", "completed")) // the extra event
+      speaker.spoken[0]!.onEnd() // the cut sentence ends late
+      expect(played()).toEqual([])
+      expect(speaker.cancelled).toBe(1)
+      expect(speaker.spoken.map(item => item.text)).toEqual(["Eins.", "Neu."])
+      reporter.responseDone(done("b", "completed"))
+      speaker.spoken[1]!.onEnd()
+      expect(played()).toEqual(["b:1", "b:done"])
+    })
+
+    it("completed first, cancelled late: done goes once and the next item's speech is not cut", () => {
+      const { speaker, reporter, played } = setup()
+      reporter.sentence({ type: "response.output_text.delta", item_id: "a", delta: "Eins." })
+      reporter.responseDone(done("a", "completed"))
+      speaker.spoken[0]!.onEnd()
+      expect(played()).toEqual(["a:1", "a:done"])
+      reporter.sentence({ type: "response.output_text.delta", item_id: "b", delta: "Neu." })
+      reporter.responseDone(done("a", "cancelled")) // the extra event
+      expect(speaker.cancelled).toBe(0)
+      reporter.responseDone(done("b", "completed"))
+      speaker.spoken[1]!.onEnd()
+      expect(played()).toEqual(["a:1", "a:done", "b:1", "b:done"])
+    })
+  })
 })
