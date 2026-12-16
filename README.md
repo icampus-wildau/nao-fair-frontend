@@ -36,7 +36,9 @@ pnpm run build   # writes dist/; the fair server serves it on the next start
 
 ## Conversation without a NAO
 
-Under **System → Tests**, **Mikrofontest starten** runs the applied pipeline with a transcript, input level, and browser speech. Opening the tests does not start the microphone. **Test beenden**, or leaving the test area, releases it. With no robot connected, **Gespräch ohne NAO testen** on the dashboard opens that screen.
+Under **System → Tests**, **Mikrofontest starten** runs the applied pipeline with a transcript and input level. Opening the tests does not start the microphone. **Test beenden**, or leaving the test area, releases it. With no robot connected, **Gespräch ohne NAO testen** on the dashboard opens that screen.
+
+The page (`src/api/browser-test.ts`) claims the test over the server's socket `/api/browser-test` and calls its Zuruf session with the OpenAI Agents SDK over WebRTC, text output and Zuruf's extensions `input.activate`, `state` and `output_text.played`. Speech output is not connected yet: `TimedSpeaker` reports each sentence as played after a time that grows with its length (vschroeter/Zuruf#498 replaces it with speech synthesis).
 
 Requirements are the [server setup](https://github.com/icampus-wildau/nao-fair-server#test-the-conversation-without-a-nao), the API keys, and microphone permission on localhost or HTTPS.
 
@@ -72,6 +74,8 @@ pnpm run test:e2e
 `pnpm run test:e2e` builds the production client and starts a test server on port 8001, a preview on port 4183 and an embedded Zuruf on port 8002. All three ports must be free. The test server uses a temporary directory and no stored secrets.
 
 The project `realtime-webrtc` (`e2e/realtime-webrtc.spec.ts`) runs the unmodified OpenAI Agents SDK (`@openai/agents-realtime`, pinned to the version Zuruf tests) in Chromium against `e2e/realtime-webrtc/server.py`: a FastAPI app with `RemoteDevice(delivery="text")`, fake speech services and scripted answers. It covers text output over WebRTC, the extensions `input.activate`, `state` and `output_text.played`, playback reports after browser speech, interruptions, errors and shutdown. `pnpm exec playwright test --project realtime-webrtc` runs only it; `REALTIME_EVIDENCE=1` prints the sanitized event order. Chromium on Linux finds speech synthesis voices through speech-dispatcher; without a voice, the test of real synthesis is skipped and the others use a mock speaker with the same callbacks.
+
+`e2e/browser-test.spec.ts` runs System → Tests against the test server's real browser test: its Zuruf session and WebRTC call, with Zuruf's fake STT and scripted answers (`/api/test/browser-test/*` in `nao_fair/test_server.py`) and placeholder keys. The page gets a synthetic voice instead of the fake device's tone, so that the voice activity detection hears speech.
 
 It needs the Python environment of the neighboring `nao-fair-server` checkout and Chromium. Installed Chromium or Brave is detected. Otherwise set `CHROME_PATH`, or run `pnpm exec playwright install chromium`. `NAO_FAIR_TEST_PYTHON` overrides the Python path. The default is `.venv/Scripts/python.exe` on Windows and `.venv/bin/python` on Linux, in the neighboring server checkout. Run the browser check in WSL when the backend is in WSL.
 

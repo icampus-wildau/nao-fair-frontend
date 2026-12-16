@@ -122,7 +122,10 @@ host-key and password steps; assignment sync uses the existing NAOqi connection.
 **Gespräch ohne NAO testen** opens the tests while disconnected. Only
 **Mikrofontest starten** requests the microphone and starts the cloud pipeline.
 **Test beenden** or leaving the test area releases it. Show transcript, input
-level, and browser speech; provide clear errors for missing prerequisites.
+level, and browser speech (until vschroeter/Zuruf#498 a timing stand-in without
+sound); **Weiter zuhören** opens the next turn once the answer has been played.
+Provide clear errors for missing prerequisites (localhost/HTTPS, microphone,
+keys) and for a server that refuses the test's extensions.
 This browser test is distinct from the deterministic test-server driver.
 
 ## API, persistence, and checks
