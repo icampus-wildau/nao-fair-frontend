@@ -54,13 +54,19 @@ contrast. Use shared controls and tokens from the existing app.
 
 ## Dashboard and Roboter
 
-- Dashboard shows the backend's Idle, Listening, Thinking, and Speaking states;
-  context-sensitive conversation controls; sensor feedback; assigned gestures;
-  direct speech and common motions; and direct volume/speed controls.
-- Transcript shows chronological finished visitor/NAO utterances with timestamps,
-  manual scrollback, search, copy/export, and resizing. Opening/reconnecting a
-  browser replaces its lines with the server snapshot. Runtime retention is
-  specified by the server behavior document.
+- Dashboard shows the Zuruf session's four display states (Schläft, Hört zu, Denkt,
+  Spricht), the open follow-up window, the microphone level and service errors in
+  German; context-sensitive conversation controls; sensor feedback; assigned
+  gestures; direct speech and common motions; and direct volume/speed controls.
+- Transcript shows the user and assistant lines of Zuruf's history plus the running
+  turn (marked as not final; the highest revision wins; a cut answer is marked),
+  with timestamps, manual scrollback, search, copy/export, and resizing. State and
+  lines come only from Zuruf's operator channel `/api/zuruf` (`zuruf-client`,
+  `src/stores/conversation.ts`), keyed by the picture's `zuruf_session`; Fair keeps
+  no transcript. Opening/reconnecting a browser replaces its lines with
+  `ready.snapshot`, so a transcription-only line (LLM off) may vanish. The app joins
+  as `control` but sends no conversation commands over that channel: actions stay
+  on Fair's HTTP routes. Retention follows the server's "Conversation transitions".
 - Sensor display uses the seven supported sensors, including the top-down head
   view. Press indicators are transient feedback, not event history.
 - Roboter groups audio/speech, conversation controls and timers, recognition,
@@ -130,11 +136,11 @@ This browser test is distinct from the deterministic test-server driver.
 
 ## API, persistence, and checks
 
-The frontend uses FastAPI HTTP commands and `/api/events` WebSocket reports, never
-direct NAOqi access. Keep payloads aligned with server `models.py`/`app.py` and
+The frontend uses FastAPI HTTP commands, `/api/events` WebSocket reports and the
+read-only use of Zuruf's operator channel `/api/zuruf`, never direct NAOqi access. Keep payloads aligned with server `models.py`/`app.py` and
 client `src/model/types.ts`/`src/api/client.ts`. A picture replaces reported state
 on open/reconnect. Config/content/scenarios and known robots persist on the
-server; transcript is memory-only; optional draft/UI state is browser-local.
+server; the transcript is Zuruf's session history only; optional draft/UI state is browser-local.
 
 Reuse Vue, Pinia, CodeMirror, and the existing NAO/Pipecat adapters. The server
 uses SQLite directly. The local operator app has no login and binds to localhost

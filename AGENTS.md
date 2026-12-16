@@ -9,7 +9,9 @@ these documents are in the `icampus-wildau/nao-fair-server` repository.
 - UI labels are German; engineering terminology follows the glossary.
 - `src/stores/console.ts` handles API actions and draft state; `src/model/` holds
   pure state/comparison logic; `src/api/` holds transport and API calls.
-- The backend supplies connection, conversation, transcript, and applied state.
+- The backend supplies connection and applied state on `/api/events`; the
+  conversation's display state and lines come from Zuruf's operator channel
+  (`src/stores/conversation.ts`, `src/model/conversation.ts`).
   Keep editable drafts separate from those reports. Selecting a scenario fills
   drafts; Apply changes runtime configuration.
 - The four main areas are Dashboard, Roboter, LLM-Studio, and System. Interactions,

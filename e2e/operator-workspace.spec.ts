@@ -161,8 +161,8 @@ test('scenario badges follow the draft and ignore volume', async ({ page, reques
 test('dashboard transcripts export all lines', async ({ page, request }) => {
   await page.goto('/')
   const drive = (events: unknown[]) => request.post('/api/test/driver', { data: { events } })
-  await drive([{ type: 'picture', connection: { state: 'connected', address: '192.0.2.10' }, conversation_state: 'idle' }])
-  await drive([{ type: 'transcript.message', speaker: 'visitor', text: 'Gesuchte Zeile' }, { type: 'transcript.message', speaker: 'nao', text: 'Andere Antwort' }])
+  await drive([{ type: 'picture', connection: { state: 'connected', address: '192.0.2.10' } }])
+  await drive([{ type: 'turn', visitor: 'Gesuchte Zeile', nao: 'Andere Antwort' }])
   await expect(page.getByRole('searchbox', { name: 'Transkript durchsuchen', exact: true })).toHaveCount(0)
   await expect(page.locator('.line')).toHaveCount(2)
   await page.getByRole('button', { name: 'Transkript-Menü', exact: true }).click()

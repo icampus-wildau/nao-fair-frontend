@@ -3,9 +3,11 @@ import { computed } from 'vue'
 import { changeLines } from '../model/operator'
 import InfoTip from './InfoTip.vue'
 import { useConsole } from '../stores/console'
+import { useConversation } from '../stores/conversation'
 const props = withDefaults(defineProps<{ dirty: boolean; canApply: boolean; current: object | null; baseline: object | null; label?: string; message?: string; busy?: boolean; extraChanges?: string[]; interrupts?: boolean }>(), { interrupts: true })
 defineEmits<{ apply: []; reset: [] }>()
 const store = useConsole()
+const conversation = useConversation()
 const changes = computed(() => [...changeLines(props.baseline, props.current, store.content), ...(props.extraChanges ?? [])])
 const connected = computed(() => store.view.hardwareEnabled)
 const actionLabel = computed(() => props.label || (connected.value ? 'Speichern und übertragen' : 'Lokal speichern'))
@@ -19,7 +21,7 @@ const note = computed(() => {
     <div v-if="dirty" class="apply-bar" role="region" aria-label="Offene Änderungen">
       <p class="dirty-note" role="status">{{ note }}</p>
       <InfoTip :text="changes.join('\n') || 'Noch nicht gespeicherte Änderungen.'" label="Änderungen anzeigen" />
-      <InfoTip v-if="interrupts && connected && store.view.conversationState !== 'idle'" text="Speichern und übertragen startet die Gesprächspipeline neu. Die Unterhaltung endet und der Modellkontext wird verworfen. Das Transkript bleibt erhalten." label="Auswirkung auf das Gespräch" />
+      <InfoTip v-if="interrupts && connected && conversation.displayState !== 'idle'" text="Speichern und übertragen unterbricht das laufende Gespräch. Der Verlauf und das Transkript werden gelöscht." label="Auswirkung auf das Gespräch" />
       <button type="button" class="btn" :disabled="busy" @click="$emit('reset')">Zurücksetzen</button>
       <button type="button" class="btn-lime" :disabled="!canApply || busy" @click="$emit('apply')">{{ busy ? (connected ? 'Wird übertragen …' : 'Wird gespeichert …') : actionLabel }}</button>
     </div>

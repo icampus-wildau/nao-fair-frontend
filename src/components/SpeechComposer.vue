@@ -5,13 +5,15 @@ import { stopIcon, volumeIcon } from '../icons'
 import { alphabetical } from '../model/operator'
 import { localRef } from '../model/local-state'
 import { useConsole } from '../stores/console'
+import { useConversation } from '../stores/conversation'
 const props = withDefaults(defineProps<{ compact?: boolean; utterance?: (phrase: string) => string; library?: boolean }>(), { library: true })
 const store = useConsole()
 const phrase = ref('')
 const history = localRef<{ text: string; pinned: boolean; used: number }[]>('speech-phrases', [])
 const shortcutsOpen = localRef('speech-shortcuts-open', true)
 const pinned = computed(() => alphabetical(history.value.filter(row => row.pinned), row => row.text))
-const speaking = computed(() => store.view.conversationState === 'speaking')
+const conversation = useConversation()
+const speaking = computed(() => conversation.displayState === 'speaking')
 async function speak() {
   if (speaking.value) {
     if (store.view.hardwareEnabled) await store.stopSpeech()

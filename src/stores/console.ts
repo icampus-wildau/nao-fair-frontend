@@ -1,7 +1,9 @@
 import { computed, ref, watch } from "vue"
 import { defineStore } from "pinia"
+import { useConversation } from "./conversation"
 import {
   api,
+  ApiError,
   asActiveSetupId,
   asApplied,
   asCapabilities,
@@ -61,6 +63,8 @@ import {
   SPEECH_SPEED_RANGE,
   TIMING_FIELDS,
 } from "../model/types"
+
+const APPLY_REFUSED = "Die Konfiguration wurde nicht übernommen: Das laufende Gespräch hat sie abgelehnt. Es läuft mit der bisherigen Konfiguration weiter."
 
 export const useConsole = defineStore("console", () => {
   const screen = ref(initialScreen())
@@ -270,7 +274,7 @@ export const useConsole = defineStore("console", () => {
     } else if (message.type === "autostart.kept") {
       notice.value = "Gespeichert. Der Roboter hat den bisherigen Autostart behalten."
     } else if (message.type === "action.failed") {
-      setFeedback(false, message.error || "Der Befehl ist fehlgeschlagen.")
+      setFeedback(false, message.action === "apply" ? APPLY_REFUSED : message.error || "Der Befehl ist fehlgeschlagen.")
     } else if (message.type === "action.completed") {
       if (message.action !== "speak") setFeedback(true, "Befehl ausgeführt.")
     }
@@ -430,13 +434,6 @@ export const useConsole = defineStore("console", () => {
       if (pictureSeen.value) return
       const connection = asConnection(statusBody)
       if (connection) ingest({ type: "connection.changed", connection })
-      const conversation = (statusBody as { conversation_state?: unknown }).conversation_state
-      if (
-        connection?.state === "connected" &&
-        (conversation === "idle" || conversation === "listening" || conversation === "thinking" || conversation === "speaking")
-      ) {
-        ingest({ type: "conversation.state_changed", state: conversation })
-      }
       const applied = asApplied(appliedBody)
       if (applied && !pictureSeen.value) {
         screen.value = { ...screen.value, applied: normalizeApplied(applied), activeSetupId: asActiveSetupId(appliedBody) ?? screen.value.activeSetupId }
@@ -454,6 +451,7 @@ export const useConsole = defineStore("console", () => {
     started = true
     try { localStorage.removeItem("nao-fair.address") } catch { /* The browser copy is no longer read. */ }
     connectSocket()
+    useConversation().start()
     void loadCapabilities()
     void loadLibrary()
     void loadAppliedContent()
@@ -605,7 +603,8 @@ export const useConsole = defineStore("console", () => {
       return true
     } catch (error) {
       localApply.value = null
-      setFeedback(false, errorText(error))
+      // 502: the running conversation refused the new project; nothing was stored.
+      setFeedback(false, error instanceof ApiError && error.status === 502 ? APPLY_REFUSED : errorText(error))
       return false
     } finally {
       applying.value = false
@@ -763,7 +762,7 @@ export const useConsole = defineStore("console", () => {
       return run(() => api.stopAndClear(), "Gespräch beendet und Kontext gelöscht.")
     }
     if (binding.action === "toggle_conversation") {
-      return view.value.conversationState === "idle" ? startConversation() : stopConversation()
+      return useConversation().displayState === "idle" ? startConversation() : stopConversation()
     }
     if (binding.action === "wave" || binding.action === "motion") return executeMotion(binding.motion || "wave_left")
     if (binding.action === "stop_motion") return stopMotion()

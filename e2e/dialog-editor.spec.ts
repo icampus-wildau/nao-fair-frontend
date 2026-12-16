@@ -37,7 +37,7 @@ test("a connected robot can speak an unsaved NAO line", async ({ page, request }
   const testButton = page.getByRole("button", { name: "Text von Zeile 1 testen" })
   await page.getByRole("textbox", { name: "Zeile 1" }).fill("Noch nicht übernommener Text")
   await expect(testButton).toBeDisabled()
-  await request.post("/api/test/driver", { data: { events: [{ type: "picture", connection: { state: "connected", address: "192.0.2.10" }, conversation_state: "idle" }] } })
+  await request.post("/api/test/driver", { data: { events: [{ type: "picture", connection: { state: "connected", address: "192.0.2.10" } }] } })
   await expect(testButton).toBeEnabled()
   const spoken = page.waitForRequest((req) => req.url().includes("/api/speech/speak") && req.method() === "POST")
   await testButton.click()
