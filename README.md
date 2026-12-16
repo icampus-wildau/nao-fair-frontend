@@ -2,7 +2,7 @@
 
 *Operator UI for one NAO at a fair or exhibition.*
 
-![Node](https://img.shields.io/badge/node-20.19%20%7C%2022.12%2B-blue?style=flat-square)
+![Node](https://img.shields.io/badge/node-22.12%2B-blue?style=flat-square)
 ![CI](https://img.shields.io/github/actions/workflow/status/icampus-wildau/nao-fair-frontend/ci.yml?style=flat-square&label=CI)
 ![License: Apache 2.0](https://img.shields.io/badge/license-Apache%20License%202.0-blue)
 
@@ -10,7 +10,7 @@ Vue UI for one robot. Install, local start, and the production container are in 
 
 ## Start
 
-Needs Git, pnpm, and Node.js 20.19+ or 22.12+.
+Needs Git, pnpm, and Node.js 22.12+.
 
 ```bash
 git clone --recurse-submodules https://github.com/icampus-wildau/nao-fair.git
@@ -38,7 +38,19 @@ pnpm run build   # writes dist/; the fair server serves it on the next start
 
 Under **System → Tests**, **Mikrofontest starten** runs the applied pipeline with a transcript, input level, and browser speech. Opening the tests does not start the microphone. **Test beenden**, or leaving the test area, releases it. With no robot connected, **Gespräch ohne NAO testen** on the dashboard opens that screen.
 
-Requirements are the server's [browser pipeline packages](https://github.com/icampus-wildau/nao-fair-server#test-the-conversation-without-a-nao), the API keys, and microphone permission on localhost or HTTPS.
+Requirements are the [server setup](https://github.com/icampus-wildau/nao-fair-server#test-the-conversation-without-a-nao), the API keys, and microphone permission on localhost or HTTPS.
+
+## Zuruf client
+
+`zuruf-client`, the TypeScript client of [Zuruf](https://github.com/vschroeter/Zuruf), is not on npm yet. `vendor/` holds the tarball packed from `clients/typescript` at the same Zuruf commit the server pins; the file name carries the full SHA and `pnpm-lock.yaml` its integrity hash. Installing it needs no Git and runs no build script. To move the pin, pack the new commit and replace the file and the `package.json` entry:
+
+```bash
+git -C ../Zuruf archive <sha> clients/typescript | tar -x -C /tmp/zuruf-client
+pnpm -C /tmp/zuruf-client/clients/typescript install --frozen-lockfile   # builds dist/
+pnpm -C /tmp/zuruf-client/clients/typescript pack --pack-destination /tmp/zuruf-client
+cp /tmp/zuruf-client/zuruf-client-0.1.0.tgz vendor/zuruf-client-0.1.0-<sha>.tgz
+pnpm add --ignore-scripts zuruf-client@file:vendor/zuruf-client-0.1.0-<sha>.tgz   # then delete the old file
+```
 
 ## Development documentation
 

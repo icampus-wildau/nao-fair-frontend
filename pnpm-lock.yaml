@@ -47,6 +47,9 @@ importers:
       vue-router:
         specifier: ^4.6.3
         version: 4.6.4(vue@3.5.44(typescript@5.9.3))
+      zuruf-client:
+        specifier: file:vendor/zuruf-client-0.1.0-4ce121b53ad19c98cca31bb7f03aba9acb1154c7.tgz
+        version: file:vendor/zuruf-client-0.1.0-4ce121b53ad19c98cca31bb7f03aba9acb1154c7.tgz
     devDependencies:
       '@playwright/test':
         specifier: ^1.56.1
@@ -963,6 +966,7 @@ packages:
 
   '@tiptap/y-tiptap@3.0.11':
     resolution: {integrity: sha512-6qS59XDJVpAAzjxVunBPSpFRj7FALIE0sMrETskDORPqc3lDUKxQC7hCCua7yRogKo3eWUEreaJJ0xx7OuYN6w==}
+    deprecated: Persistent position migrations can cause excessive collaborative document growth. Upgrade all collaborating clients to 3.1.0 or later.
     peerDependencies:
       prosemirror-model: ^1.7.1
       prosemirror-state: ^1.2.3
@@ -2258,6 +2262,11 @@ packages:
   yjs@13.6.33:
     resolution: {integrity: sha512-q/UYvr1gOk4XII+Cu1CW2dINjYqJJFifTzogEaIARznrvX7uOlHsdTEXcnOBMuIsrCGEEKdNxi74kyMLZlKVfw==}
     engines: {node: '>=16.0.0', npm: '>=8.0.0'}
+
+  zuruf-client@file:vendor/zuruf-client-0.1.0-4ce121b53ad19c98cca31bb7f03aba9acb1154c7.tgz:
+    resolution: {integrity: sha512-vkLX/lZtV+MmDK2YQpy3RIDWbrCdZY+7F4B03X9Vqo1Cv6kQ0vz7FmFWhuglPmUaKEY9H+JBlWg/QH7TVtdfLw==, tarball: file:vendor/zuruf-client-0.1.0-4ce121b53ad19c98cca31bb7f03aba9acb1154c7.tgz}
+    version: 0.1.0
+    engines: {node: '>=22.4.0'}
 
 snapshots:
 
@@ -4483,3 +4492,5 @@ snapshots:
   yjs@13.6.33:
     dependencies:
       lib0: 0.2.119
+
+  zuruf-client@file:vendor/zuruf-client-0.1.0-4ce121b53ad19c98cca31bb7f03aba9acb1154c7.tgz: {}
