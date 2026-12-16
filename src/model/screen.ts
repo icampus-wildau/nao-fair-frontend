@@ -1,15 +1,13 @@
 import { GESTURE_IDS, GESTURE_LABELS, TRIGGER_IDS, TRIGGER_LABELS, isTriggerId, type GestureId, type TriggerId } from "./triggers"
 import { bindingFrom } from "./drafts"
 import {
-  CONVERSATION_LABELS,
   type Applied,
   type Connection,
   type ConnectionState,
-  type ConversationState,
   type Picture,
   type ServerMessage,
-  type TranscriptLine,
   type TriggerBinding,
+  type ZurufSessionRef,
 } from "./types"
 
 export interface PressMark {
@@ -19,10 +17,14 @@ export interface PressMark {
 
 export const SENSOR_PRESS_FLASH_MS = 1600
 
+/**
+ * Fair's own channel (`/api/events`): robot, configuration and actions. The conversation
+ * itself (display state, lines) comes from Zuruf's operator channel (`stores/conversation.ts`);
+ * this state only names its session.
+ */
 export interface ScreenState {
   connection: Connection
-  conversationState: ConversationState
-  transcript: TranscriptLine[]
+  zurufSession: ZurufSessionRef | null
   applied: Applied | null
   activeSetupId: string | null
   presses: Partial<Record<TriggerId, PressMark>>
@@ -58,9 +60,6 @@ export interface TriggerRowView {
 
 export interface ViewState {
   hardwareEnabled: boolean
-  conversationState: ConversationState
-  conversationLabel: string
-  transcript: TranscriptLine[]
   triggers: TriggerRowView[]
   robotName: string | null
   failure: string | null
@@ -80,8 +79,7 @@ const EMPTY_CONNECTION: Connection = {
 export function initialScreen(): ScreenState {
   return {
     connection: { ...EMPTY_CONNECTION },
-    conversationState: "idle",
-    transcript: [],
+    zurufSession: null,
     applied: null,
     activeSetupId: null,
     presses: {},
@@ -107,35 +105,8 @@ export function reduce(state: ScreenState, message: ServerMessage): ScreenState 
       return applyPicture(state, message)
     case "connection.changed":
       return applyConnection(state, message.connection)
-    case "conversation.state_changed":
-      if (state.connection.state !== "connected") return state
-      return { ...state, conversationState: message.state }
-    case "transcript.replaced":
-      return {
-        ...state,
-        transcript: message.lines.map((line) => ({
-          id: line.id,
-          speaker: line.speaker,
-          text: line.text,
-          timestamp: line.timestamp,
-        })),
-      }
-    case "transcript.message":
-      if (state.connection.state !== "connected") return state
-      if (message.speaker !== "visitor" && message.speaker !== "nao") return state
-      if (state.transcript.some((line) => line.id === message.id)) return state
-      return {
-        ...state,
-        transcript: [
-          ...state.transcript,
-          {
-            id: message.id,
-            speaker: message.speaker,
-            text: message.text,
-            timestamp: message.timestamp,
-          },
-        ],
-      }
+    case "zuruf.session":
+      return { ...state, zurufSession: sessionRef(message.session) }
     case "sensor.pressed":
       if (state.connection.state !== "connected") return state
       if (!isTriggerId(message.sensor_id)) return state
@@ -149,6 +120,8 @@ export function reduce(state: ScreenState, message: ServerMessage): ScreenState 
         activePresses: { ...state.activePresses, [message.sensor_id]: true },
       }
     case "config.applied":
+      // A late report of an older revision never replaces a newer one (the picture always does).
+      if (state.applied && message.applied.revision < state.applied.revision) return state
       return {
         ...state,
         applied: normalizeApplied(message.applied),
@@ -178,12 +151,8 @@ function rowDelivery(value: string | null | undefined): GestureRowView["delivery
 
 export function viewOf(state: ScreenState): ViewState {
   const hardwareEnabled = state.connection.state === "connected"
-  const conversationState: ConversationState = hardwareEnabled ? state.conversationState : "idle"
   return {
     hardwareEnabled,
-    conversationState,
-    conversationLabel: CONVERSATION_LABELS[conversationState],
-    transcript: state.transcript,
     triggers: TRIGGER_IDS.map((id) => {
       const press = hardwareEnabled ? state.presses[id] : undefined
       const trigger = state.applied?.triggers?.[id]
@@ -230,8 +199,7 @@ function applyPicture(state: ScreenState, picture: Picture): ScreenState {
   return {
     ...state,
     connection,
-    conversationState: connected ? picture.conversation_state : "idle",
-    transcript: picture.transcript.map((line) => ({ ...line })),
+    zurufSession: sessionRef(picture.zuruf_session),
     applied: normalizeApplied(picture.applied),
     activeSetupId: picture.active_setup_id,
     presses: {},
@@ -248,8 +216,7 @@ function applyConnection(state: ScreenState, connection: Connection): ScreenStat
     return {
       ...state,
       connection: next,
-      conversationState: "idle",
-      transcript: [],
+      zurufSession: null,
       presses: {},
       activePresses: {},
       autostartSynced: null,
@@ -258,6 +225,11 @@ function applyConnection(state: ScreenState, connection: Connection): ScreenStat
     }
   }
   return { ...state, connection: next }
+}
+
+function sessionRef(value: unknown): ZurufSessionRef | null {
+  const id = value && typeof value === "object" ? (value as { id?: unknown }).id : null
+  return typeof id === "string" && id ? { id } : null
 }
 
 function normalizeConnection(connection: Connection): Connection {

@@ -6,8 +6,14 @@
  * or replaces (REPLACED) the assertion. The map is in the server repository,
  * docs/migration-baseline.md. These tests pin the window's reaction to reports,
  * not the old pipeline.
+ *
+ * D2 (vschroeter/Zuruf#494) moved the lines and the display state to Zuruf's operator
+ * channel: the transcript assertions now run against `model/conversation.ts`, fed with
+ * the snapshot and events `zuruf-client` delivers. Fair's relay events are gone.
  */
 import { describe, expect, it } from "vitest"
+import type { SessionEvent } from "zuruf-client"
+import { applyConversationEvent, conversationLines, emptyConversation, joinConversation, type Conversation } from "./conversation"
 import { acceptAppliedDraft, reconcileDraft, robotDraftFrom, llmDraftFrom, sameJson } from "./drafts"
 import { initialScreen, reduce, viewOf, type ScreenState } from "./screen"
 import { TRIGGER_IDS } from "./triggers"
@@ -53,9 +59,7 @@ function applied(revision = 3, overrides: Partial<Applied> = {}): Applied {
   } as unknown as Applied
 }
 
-const line = (id: string, speaker: "visitor" | "nao", text: string) => ({ id, speaker, text, timestamp: "2026-05-14T14:23:00" })
-
-function picture(partial: Partial<Picture> & Pick<Picture, "connection" | "conversation_state" | "transcript">): Picture {
+function picture(partial: Partial<Picture> & Pick<Picture, "connection">): Picture {
   return { type: "picture", sequence: 1, applied: applied(), active_setup_id: null, ...partial }
 }
 
@@ -66,97 +70,98 @@ function feed(state: ScreenState, ...messages: ServerMessage[]): ScreenState {
   return messages.reduce(reduce, state)
 }
 
+function event(kind: string, turnId: string | null, text = "", extra: Partial<SessionEvent> = {}): SessionEvent {
+  return { type: "event", kind, turn_id: turnId, state: "running", phase: "idle", audio_input_active: false, source: null, text, ...extra } as SessionEvent
+}
+
+const said = (state: Conversation) => conversationLines(state).map((item) => `${item.speaker}:${item.text}`)
+
+function talking(): Conversation {
+  return joinConversation(emptyConversation("s1"), {
+    snapshot: {
+      display_state: "speaking",
+      history: [
+        { role: "user", content: "Frage", source: "operator", interrupted: false },
+        { role: "assistant", content: "Antwort", source: null, interrupted: false },
+      ],
+    },
+  })
+}
+
 describe("baseline: transcript and Apply", () => {
-  const speaking = () =>
-    reduce(initialScreen(), picture({
-      connection: connected,
-      conversation_state: "speaking",
-      transcript: [line("v1", "visitor", "Frage"), line("n1", "nao", "Antwort")],
-    }))
-
-  it("B3 INVERTED: a robot or language Apply clears the visible lines through the server's transcript.replaced", () => {
-    // Decision #478, done in B3 (vschroeter/Zuruf#487): the server follows config.applied
-    // with transcript.replaced and no lines; the reducer never clears on config.applied alone.
-    const next = feed(
-      speaking(),
-      { type: "config.applied", applied: applied(4, { language: "en" }), active_setup_id: null },
-      { type: "transcript.replaced", sequence: 3, lines: [] },
-    )
-    expect(viewOf(next).transcript).toEqual([])
+  it("D2 REPLACED: a robot or language Apply clears the visible lines through Zuruf's history_cleared", () => {
+    // Decision #478: Fair's Apply calls clear_history(); every window sees history_cleared.
+    const next = applyConversationEvent(talking(), event("history_cleared", null, "api", { display_state: "idle" }))
+    expect(said(next)).toEqual([])
+    expect(next.displayState).toBe("idle")
   })
 
-  it("B3 RETAINED: a slider or interaction config.applied alone keeps the visible lines", () => {
-    const next = reduce(speaking(), { type: "config.applied", applied: applied(4, { volume: 41 }), active_setup_id: null })
-    expect(viewOf(next).transcript.map((item) => item.id)).toEqual(["v1", "n1"])
+  it("B3 RETAINED: a slider or interaction config.applied leaves the conversation alone", () => {
+    const state = reduce(initialScreen(), picture({ connection: connected, zuruf_session: { id: "s1" } }))
+    const next = reduce(state, { type: "config.applied", applied: applied(4, { volume: 41 }), active_setup_id: null })
+    expect(next.zurufSession).toEqual({ id: "s1" })
+    expect(said(talking())).toEqual(["visitor:Frage", "nao:Antwort"])
   })
 
-  it("D2 RETAINED: an explicit transcript.replaced with no lines empties the view", () => {
-    const next = reduce(speaking(), { type: "transcript.replaced", sequence: 2, lines: [] })
-    expect(viewOf(next).transcript).toEqual([])
+  it("D2 REPLACED: a replayed delivery does not repeat a line", () => {
+    let state = applyConversationEvent(talking(), event("transcript", "t2", "Noch was?", { details: { revision: 0 } }))
+    state = applyConversationEvent(state, event("response_completed", "t2", "Ja."))
+    state = applyConversationEvent(state, event("delivery_completed", "t2"))
+    state = applyConversationEvent(state, event("delivery_completed", "t2"))
+    expect(said(state)).toEqual(["visitor:Frage", "nao:Antwort", "visitor:Noch was?", "nao:Ja."])
   })
 
-  it("D2 RETAINED: a duplicate line id is ignored, so a replayed event does not repeat a line", () => {
-    const next = reduce(speaking(), { type: "transcript.message", ...line("n1", "nao", "Antwort") })
-    expect(viewOf(next).transcript).toHaveLength(2)
-  })
-
-  it("D2 RETAINED: a rejoin replaces the lines with the server snapshot", () => {
-    const rejoined = reduce(speaking(), picture({
-      sequence: 9, connection: connected, conversation_state: "idle", transcript: [line("n1", "nao", "Antwort")],
-    }))
-    expect(viewOf(rejoined).transcript.map((item) => item.id)).toEqual(["n1"])
-    expect(viewOf(rejoined).conversationState).toBe("idle")
+  it("D2 REPLACED: a rejoin replaces the lines with Zuruf's snapshot", () => {
+    const rejoined = joinConversation(talking(), {
+      snapshot: { display_state: "idle", history: [{ role: "assistant", content: "Antwort", source: null, interrupted: false }] },
+    })
+    expect(said(rejoined)).toEqual(["nao:Antwort"])
+    expect(rejoined.displayState).toBe("idle")
   })
 })
 
 describe("baseline: interruption and disconnect", () => {
-  it("D2 RETAINED: the four conversation states follow reports in order", () => {
-    let state = reduce(initialScreen(), picture({ connection: connected, conversation_state: "idle", transcript: [] }))
+  it("D2 REPLACED: the four display states follow Zuruf's events in order", () => {
+    let state = joinConversation(emptyConversation("s1"), { snapshot: { display_state: "idle" } })
     const seen: string[] = []
     for (const next of ["listening", "thinking", "speaking", "idle"] as const) {
-      state = reduce(state, { type: "conversation.state_changed", state: next })
-      seen.push(viewOf(state).conversationState)
+      state = applyConversationEvent(state, event("phase", null, "", { display_state: next }))
+      seen.push(state.displayState)
     }
     expect(seen).toEqual(["listening", "thinking", "speaking", "idle"])
   })
 
-  it("D2 RETAINED: a connection loss returns to idle, empties lines and presses, disables hardware", () => {
+  it("D2 RETAINED: a connection loss drops the session, presses and hardware", () => {
     const state = feed(
-      reduce(initialScreen(), picture({ connection: connected, conversation_state: "speaking", transcript: [line("n1", "nao", "Antwort")] })),
+      reduce(initialScreen(), picture({ connection: connected, zuruf_session: { id: "s1" } })),
       { type: "sensor.pressed", sensor_id: "front_head", timestamp: "2026-05-14T14:23:30" },
       { type: "connection.changed", connection: disconnected },
     )
     const view = viewOf(state)
-    expect(view.conversationState).toBe("idle")
-    expect(view.transcript).toEqual([])
+    expect(state.zurufSession).toBeNull()
     expect(view.hardwareEnabled).toBe(false)
     expect(view.triggers.every((row) => !row.pressed)).toBe(true)
+    // The conversation store starts from an empty copy for no session.
+    expect(said(emptyConversation(null))).toEqual([])
   })
 
-  it("D2 RETAINED: a late line or state report after disconnect is ignored", () => {
-    const state = feed(
-      reduce(initialScreen(), picture({ connection: disconnected, conversation_state: "idle", transcript: [] })),
-      { type: "conversation.state_changed", state: "speaking" },
-      { type: "transcript.message", ...line("late", "nao", "zu spät") },
-    )
-    expect(viewOf(state).conversationState).toBe("idle")
-    expect(viewOf(state).transcript).toEqual([])
+  it("D2 REPLACED: a late event of a turn that ended is ignored", () => {
+    let state = applyConversationEvent(talking(), event("interrupted", "t9", "manual"))
+    state = applyConversationEvent(state, event("response", "t9", "zu spät"))
+    expect(said(state)).toEqual(["visitor:Frage", "nao:Antwort"])
   })
 
-  it("D2 RETAINED: a picture after a lost connection reports idle even if it still says speaking", () => {
-    const state = reduce(initialScreen(), picture({
-      connection: { ...disconnected, failure: "connection lost" }, conversation_state: "speaking", transcript: [],
-    }))
-    expect(viewOf(state).conversationState).toBe("idle")
+  it("D2 RETAINED: a picture after a lost connection names no session", () => {
+    const state = reduce(initialScreen(), picture({ connection: { ...disconnected, failure: "connection lost" } }))
+    expect(state.zurufSession).toBeNull()
   })
 })
 
 describe("baseline: stale revision", () => {
-  it("D2 REPLACED: the reducer takes any config.applied, even an older revision", () => {
-    // Today the store guards some paths by revision. D2 ignores stale events in one place.
-    const newer = reduce(initialScreen(), picture({ connection: disconnected, conversation_state: "idle", transcript: [], applied: applied(5) }))
+  it("D2 INVERTED: the reducer ignores a config.applied older than the shown revision", () => {
+    const newer = reduce(initialScreen(), picture({ connection: disconnected, applied: applied(5) }))
     const next = reduce(newer, { type: "config.applied", applied: applied(4), active_setup_id: null })
-    expect(next.applied?.revision).toBe(4)
+    expect(next.applied?.revision).toBe(5)
   })
 
   it("D3 RETAINED: a draft is compared with the applied state it was built from", () => {

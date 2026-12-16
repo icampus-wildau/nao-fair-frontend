@@ -6,6 +6,7 @@ import ConnectionControls from './ConnectionControls.vue'
 import Glyph from './Glyph.vue'
 import { stopIcon, volumeIcon } from '../icons'
 import { useConsole } from '../stores/console'
+import { useConversation } from '../stores/conversation'
 
 const store = useConsole()
 const route = useRoute()
@@ -28,7 +29,8 @@ const nav = [
   { to: '/system', label: 'System', title: 'System' },
 ]
 const title = computed(() => nav.find((item) => item.to === route.path)?.title ?? 'NAO Fair')
-const speaking = computed(() => store.view.conversationState === 'speaking')
+const conversation = useConversation()
+const speaking = computed(() => conversation.displayState === 'speaking')
 const connected = computed(() => store.view.connectionState === 'connected')
 const connectionError = computed(() => store.addressError || store.serverLine || store.shownFailure || (store.backendOutdated ? store.systemError || 'Backend-Version veraltet. Bitte den Server neu starten.' : null))
 const dotClass = computed(() => connectionError.value ? 'is-bad' : store.pendingConnect || store.view.connectionState === 'connecting' ? 'is-wait' : connected.value ? 'is-on' : '')

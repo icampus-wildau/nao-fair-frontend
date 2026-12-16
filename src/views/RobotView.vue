@@ -14,6 +14,7 @@ import { mappingCount } from "../model/scenario"
 import { MOTIONS } from "../model/triggers"
 import { TIMING_FIELDS } from "../model/types"
 import { useConsole } from "../stores/console"
+import { useConversation } from "../stores/conversation"
 
 type SectionId = "texte" | "sprache" | "bewegung" | "sensoren"
 type Phrase = { text: string; pinned: boolean; used: number }
@@ -150,7 +151,8 @@ async function speakRow(row: Phrase) {
   if (ok) row.used = Date.now()
 }
 
-const speaking = computed(() => store.view.conversationState === "speaking")
+const conversation = useConversation()
+const speaking = computed(() => conversation.displayState === "speaking")
 async function testSpeech() {
   if (speaking.value) {
     if (store.view.hardwareEnabled) await store.stopSpeech()

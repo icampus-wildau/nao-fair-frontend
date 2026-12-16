@@ -24,6 +24,15 @@ export interface TranscriptLine {
   speaker: Speaker
   text: string
   timestamp: string
+  /** Not final yet: the running turn's text. */
+  pending?: boolean
+  /** The answer was cut off. */
+  cut?: boolean
+}
+
+/** Fair's opaque name of the open Zuruf session; a new id means a new session. */
+export interface ZurufSessionRef {
+  id: string
 }
 
 export type DialogDelivery = "plain" | "motion" | "animated"
@@ -108,8 +117,8 @@ export interface Picture {
   type: "picture"
   sequence: number
   connection: Connection
-  conversation_state: ConversationState
-  transcript: TranscriptLine[]
+  /** The open Zuruf session behind the operator channel `/api/zuruf`, or `null`. */
+  zuruf_session?: ZurufSessionRef | null
   applied: Applied
   active_setup_id: string | null
   autostart_synced?: boolean | null
@@ -120,9 +129,7 @@ export interface Picture {
 
 export type ServerMessage =
   | Picture
-  | { type: "conversation.state_changed"; state: ConversationState }
-  | { type: "transcript.message"; id: string; speaker: Speaker; text: string; timestamp: string }
-  | { type: "transcript.replaced"; sequence: number; lines: TranscriptLine[] }
+  | { type: "zuruf.session"; session: ZurufSessionRef | null }
   | { type: "sensor.pressed"; sensor_id: string; timestamp: string }
   | { type: "config.applied"; applied: Applied; active_setup_id: string | null }
   | { type: "action.completed"; action: string }

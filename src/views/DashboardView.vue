@@ -8,8 +8,13 @@ import { textStats } from "../model/operator"
 import { MOTIONS } from "../model/triggers"
 import { CONVERSATION_LABELS, type ConversationState } from "../model/types"
 import { useConsole } from "../stores/console"
+import { useConversation } from "../stores/conversation"
 
 const store = useConsole()
+const conversation = useConversation()
+const channelText = computed(() => conversation.channel === "none" ? "Kein Gespräch geöffnet." : conversation.channel === "joining" ? "Gespräch wird verbunden …" : "Verbindung zum Gespräch wird wiederhergestellt …")
+// −60 dBFS and below count as silence, 0 dBFS as full scale.
+const level = computed(() => conversation.state.level === null ? null : Math.min(1, Math.max(0, (conversation.state.level + 60) / 60)))
 const sensorRows = computed(() => store.capabilities ? store.view.triggers.filter((row) => store.capabilities!.sensors.includes(row.id)) : [])
 
 const states: ConversationState[] = ["idle", "listening", "thinking", "speaking"]
@@ -50,15 +55,24 @@ const cards = computed(() => {
             v-for="state in states"
             :key="state"
             class="state"
-            :class="{ 'is-on': store.view.conversationState === state }"
-            :aria-current="store.view.conversationState === state ? 'true' : undefined"
+            :class="{ 'is-on': conversation.displayState === state }"
+            :aria-current="conversation.displayState === state ? 'true' : undefined"
           >
             {{ CONVERSATION_LABELS[state] }}
           </div>
         </div>
+        <div v-if="store.view.hardwareEnabled" class="conversation-status" data-conversation-status>
+          <span v-if="conversation.state.followUp" class="badge" data-follow-up>Wartet auf Rückfrage</span>
+          <span v-if="conversation.channel !== 'open'" class="why" data-channel>{{ channelText }}</span>
+          <span v-if="level !== null" class="level" data-level :title="`Mikrofonpegel ${Math.round(conversation.state.level ?? -96)} dBFS`">
+            Pegel <meter min="0" max="1" :value="level" aria-label="Mikrofonpegel" />
+          </span>
+          <span v-if="conversation.state.input" class="why" role="status" data-input>{{ conversation.state.input }}</span>
+          <span v-if="conversation.state.error" class="why is-error" role="alert" data-conversation-error>{{ conversation.state.error }}</span>
+        </div>
         <div class="actions">
           <button
-            v-if="store.view.conversationState === 'idle'"
+            v-if="conversation.displayState === 'idle'"
             type="button"
             class="btn-charcoal"
             data-hardware="conversation"
@@ -139,4 +153,12 @@ const cards = computed(() => {
     </div>
   </section>
 </template>
+
+<style scoped>
+.conversation-status { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; font-size: 0.85rem; }
+.conversation-status:empty { display: none; }
+.conversation-status .level { display: inline-flex; align-items: center; gap: 0.35rem; }
+.conversation-status meter { width: 5rem; height: 0.6rem; }
+.conversation-status .is-error { color: var(--color-error, #b42318); }
+</style>
 

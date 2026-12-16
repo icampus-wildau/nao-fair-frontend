@@ -53,7 +53,7 @@ function applied(): Applied {
   }
 }
 
-function picture(partial: Partial<Picture> & Pick<Picture, "connection" | "conversation_state" | "transcript">): Picture {
+function picture(partial: Partial<Picture> & Pick<Picture, "connection">): Picture {
   return {
     type: "picture",
     sequence: partial.sequence ?? 1,
@@ -67,94 +67,49 @@ function feed(state: ScreenState, ...messages: ServerMessage[]): ScreenState {
   return messages.reduce(reduce, state)
 }
 
+const CONNECTED = { state: "connected" as const, address: "10.0.0.8", name: "NAO-Messe", failure: null }
+
 describe("screen model", () => {
-  it("keeps the conversation state when the robot changes the autostart switch", () => {
-    const state = reduce(initialScreen(), picture({
-      connection: { state: "connected", address: "10.0.0.8", name: "NAO", failure: null },
-      conversation_state: "listening",
-      transcript: [],
-    }))
+  it("keeps the Zuruf session when the robot changes the autostart switch", () => {
+    const state = reduce(initialScreen(), picture({ connection: CONNECTED, zuruf_session: { id: "s1" } }))
     const updated = reduce(state, {
       type: "config.applied", applied: { ...applied(), autostart_enabled: false }, active_setup_id: null,
     })
-    expect(viewOf(updated).conversationState).toBe("listening")
+    expect(updated.zurufSession).toEqual({ id: "s1" })
     expect(updated.applied?.autostart_enabled).toBe(false)
   })
 
-  it("starts from a disconnected picture at idle, with hardware off and no press", () => {
+  it("starts from a disconnected picture with hardware off, no session and no press", () => {
     const state = reduce(
       initialScreen(),
-      picture({
-        connection: { state: "disconnected", address: null, name: null, failure: null },
-        conversation_state: "idle",
-        transcript: [],
-      }),
+      picture({ connection: { state: "disconnected", address: null, name: null, failure: null } }),
     )
     const view = viewOf(state)
-    expect(view.conversationState).toBe("idle")
-    expect(view.conversationLabel).toBe("Schläft")
-    expect(view.transcript).toEqual([])
+    expect(state.zurufSession).toBeNull()
     expect(view.hardwareEnabled).toBe(false)
     expect(view.robotName).toBeNull()
     expect(view.triggers.map((row) => row.pressed)).toEqual(TRIGGER_IDS.map(() => false))
   })
 
-  it("replaces the transcript, then shows four states, two finished lines, and one press", () => {
+  it("names the session from the picture and from zuruf.session, and shows one press", () => {
     let state = reduce(
       initialScreen(),
-      picture({
-        sequence: 1,
-        connection: { state: "disconnected", address: "10.0.0.8", name: "should-hide", failure: "Port zu" },
-        conversation_state: "speaking",
-        transcript: [],
-      }),
+      picture({ sequence: 1, connection: { state: "disconnected", address: "10.0.0.8", name: "should-hide", failure: "Port zu" } }),
     )
-    expect(viewOf(state).transcript).toEqual([])
-    expect(viewOf(state).conversationLabel).toBe("Schläft")
     expect(viewOf(state).hardwareEnabled).toBe(false)
 
-    state = reduce(
-      state,
-      picture({
-        sequence: 2,
-        connection: { state: "connected", address: "10.0.0.8", name: "NAO-Messe", failure: null },
-        conversation_state: "idle",
-        transcript: [{ id: "kept", speaker: "visitor", text: "schon da", timestamp: "2026-05-14T14:20:00" }],
-      }),
-    )
-    expect(viewOf(state).transcript.map((line) => line.id)).toEqual(["kept"])
+    state = reduce(state, picture({ sequence: 2, connection: CONNECTED, zuruf_session: null }))
+    expect(state.zurufSession).toBeNull()
     expect(viewOf(state).hardwareEnabled).toBe(true)
     expect(viewOf(state).robotName).toBe("NAO-Messe")
 
     state = feed(
       state,
-      { type: "conversation.state_changed", state: "idle" },
-      { type: "conversation.state_changed", state: "listening" },
-      { type: "conversation.state_changed", state: "thinking" },
-      { type: "conversation.state_changed", state: "speaking" },
-      {
-        type: "transcript.message",
-        id: "visitor-1",
-        speaker: "visitor",
-        text: "Welche Studiengänge gibt es?",
-        timestamp: "2026-05-14T14:23:00",
-      },
-      {
-        type: "transcript.message",
-        id: "nao-1",
-        speaker: "nao",
-        text: "Wir stellen Telematik vor.",
-        timestamp: "2026-05-14T14:23:20",
-      },
+      { type: "zuruf.session", session: { id: "first" } },
       { type: "sensor.pressed", sensor_id: "front_head", timestamp: "2026-05-14T14:23:30" },
     )
-
+    expect(state.zurufSession).toEqual({ id: "first" })
     const view = viewOf(state)
-    expect(view.hardwareEnabled).toBe(true)
-    expect(view.conversationState).toBe("speaking")
-    expect(view.conversationLabel).toBe("Spricht")
-    expect(view.transcript.map((line) => line.id)).toEqual(["kept", "visitor-1", "nao-1"])
-    expect(view.transcript.map((line) => line.speaker)).toEqual(["visitor", "visitor", "nao"])
     expect(view.triggers.find((row) => row.id === "front_head")?.pressed).toBe(true)
     expect(view.triggers.filter((row) => row.pressed).map((row) => row.id)).toEqual(["front_head"])
 
@@ -163,85 +118,42 @@ describe("screen model", () => {
     expect(faded.triggers.find((row) => row.id === "front_head")?.pressed).toBe(false)
     expect(faded.triggers.find((row) => row.id === "front_head")?.pressedAt).toBe("2026-05-14T14:23:30")
 
-    const replaced = reduce(
-      state,
-      picture({
-        sequence: 3,
-        connection: { state: "connected", address: "10.0.0.8", name: "NAO-Messe", failure: null },
-        conversation_state: "speaking",
-        transcript: [
-          {
-            id: "visitor-1",
-            speaker: "visitor",
-            text: "Welche Studiengänge gibt es?",
-            timestamp: "2026-05-14T14:23:00",
-          },
-          { id: "nao-1", speaker: "nao", text: "Wir stellen Telematik vor.", timestamp: "2026-05-14T14:23:20" },
-        ],
-      }),
-    )
-    expect(viewOf(replaced).transcript.map((line) => line.id)).toEqual(["visitor-1", "nao-1"])
+    // A replaced session gets a new id; a picture after a reconnect names the current one.
+    state = reduce(state, { type: "zuruf.session", session: { id: "second" } })
+    expect(state.zurufSession).toEqual({ id: "second" })
+    const replaced = reduce(state, picture({ sequence: 3, connection: CONNECTED, zuruf_session: { id: "third" } }))
+    expect(replaced.zurufSession).toEqual({ id: "third" })
     expect(viewOf(replaced).triggers.every((row) => !row.pressed)).toBe(true)
   })
 
-  it("replaces the transcript with an empty list after a visitor line and a NAO line", () => {
-    let state = reduce(
-      initialScreen(),
-      picture({
-        connection: { state: "connected", address: "10.0.0.8", name: "NAO-Messe", failure: null },
-        conversation_state: "listening",
-        transcript: [],
-      }),
-    )
-    state = feed(
-      state,
-      {
-        type: "transcript.message",
-        id: "visitor-1",
-        speaker: "visitor",
-        text: "Welche Studiengänge gibt es?",
-        timestamp: "2026-05-14T14:23:00",
-      },
-      {
-        type: "transcript.message",
-        id: "nao-1",
-        speaker: "nao",
-        text: "Wir stellen Telematik vor.",
-        timestamp: "2026-05-14T14:23:20",
-      },
-    )
-    expect(viewOf(state).transcript.map((line) => line.speaker)).toEqual(["visitor", "nao"])
-
-    state = reduce(state, { type: "transcript.replaced", sequence: 8, lines: [] })
-    expect(viewOf(state).transcript).toEqual([])
-    expect(viewOf(state).hardwareEnabled).toBe(true)
+  it("ignores the old relay events: lines and display state come from the operator channel", () => {
+    const state = reduce(initialScreen(), picture({ connection: CONNECTED, zuruf_session: { id: "s1" } }))
+    const relay = [
+      { type: "conversation.state_changed", state: "speaking" },
+      { type: "transcript.message", id: "v1", speaker: "visitor", text: "Hallo", timestamp: "" },
+      { type: "transcript.replaced", sequence: 8, lines: [] },
+    ] as unknown as ServerMessage[]
+    expect(feed(state, ...relay)).toEqual(state)
+    expect(Object.keys(viewOf(state))).not.toContain("transcript")
   })
 
-  it("returns to idle with an empty transcript and unpressed rows when speaking ends in a disconnect picture", () => {
-    let state = reduce(
-      initialScreen(),
-      picture({
-        connection: { state: "connected", address: "10.0.0.8", name: "NAO-Messe", failure: null },
-        conversation_state: "speaking",
-        transcript: [{ id: "nao-1", speaker: "nao", text: "Einen Moment.", timestamp: "2026-05-14T14:24:00" }],
-      }),
-    )
+  it("drops the session and the presses when the robot disconnects", () => {
+    let state = reduce(initialScreen(), picture({ connection: CONNECTED, zuruf_session: { id: "s1" } }))
     state = reduce(state, { type: "sensor.pressed", sensor_id: "left_bumper", timestamp: "2026-05-14T14:24:01" })
-    expect(viewOf(state).conversationState).toBe("speaking")
     expect(viewOf(state).hardwareEnabled).toBe(true)
+
+    const lost = reduce(state, {
+      type: "connection.changed",
+      connection: { state: "disconnected", address: "10.0.0.8", name: null, failure: "NAOqi weg" },
+    })
+    expect(lost.zurufSession).toBeNull()
 
     state = reduce(
       state,
-      picture({
-        connection: { state: "disconnected", address: "10.0.0.8", name: "NAO-Messe", failure: "NAOqi weg" },
-        conversation_state: "speaking",
-        transcript: [],
-      }),
+      picture({ connection: { state: "disconnected", address: "10.0.0.8", name: "NAO-Messe", failure: "NAOqi weg" }, zuruf_session: null }),
     )
     const view = viewOf(state)
-    expect(view.conversationState).toBe("idle")
-    expect(view.conversationLabel).toBe("Schläft")
-    expect(view.transcript).toEqual([])
+    expect(state.zurufSession).toBeNull()
     expect(view.hardwareEnabled).toBe(false)
     expect(view.robotName).toBeNull()
     expect(view.failure).toBe("NAOqi weg")
@@ -297,8 +209,6 @@ describe("service warnings", () => {
       initialScreen(),
       picture({
         connection: { state: "connected", address: "192.0.2.10", name: "Milo", failure: null },
-        conversation_state: "idle",
-        transcript: [],
         bridge_ready: false,
         autostart_answering: false,
       }),
