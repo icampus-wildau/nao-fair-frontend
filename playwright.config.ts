@@ -19,7 +19,21 @@ export default defineConfig({
     launchOptions: { ...(browserPath ? { executablePath: browserPath } : {}), args: ["--use-fake-device-for-media-stream"] },
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: realtime },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: realtime, grepInvert: /real speech/ },
+    {
+      // The browser test's own speechSynthesis instead of the double (vschroeter/Zuruf#498).
+      // Without voices the browser test reports that and the run still checks the delivery.
+      name: "browser-test-speech",
+      testMatch: "browser-test.spec.ts",
+      grep: /real speech/,
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: {
+          ...(browserPath ? { executablePath: browserPath } : {}),
+          args: ["--use-fake-device-for-media-stream", "--enable-speech-dispatcher"],
+        },
+      },
+    },
     {
       // Realtime over WebRTC against an embedded Zuruf (vschroeter/Zuruf#483). Speech
       // dispatcher gives Chrome on Linux its speech synthesis voices.
