@@ -248,6 +248,7 @@ export function normalizeApplied(applied: Applied): Applied {
     autostart_enabled: applied.autostart_enabled !== false,
     dialogs: (applied.dialogs ?? []).map((dialog) => ({ ...dialog, lines: dialog.lines.map((line) => ({ ...line })) })),
     active_dialog_id: applied.active_dialog_id ?? null,
+    zuruf_settings: applied.zuruf_settings && typeof applied.zuruf_settings === "object" ? applied.zuruf_settings : {},
     triggers,
   }
 }

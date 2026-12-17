@@ -13,6 +13,7 @@ import {
 } from "../api/client"
 import {
   acceptAppliedDraft,
+  advancedDraftFrom,
   addressEdited,
   addressFromPicture,
   addressUsedForConnect,
@@ -29,6 +30,7 @@ import {
   DEFAULT_LANGUAGE_PATTERN,
   ttsErrors,
   type AddressField,
+  type AdvancedDraft,
   type InteractionsDraft,
   type LlmDraft,
   type RobotDraft,
@@ -76,6 +78,7 @@ export const useConsole = defineStore("console", () => {
   const robotDraft = ref<RobotDraft | null>(null)
   const llmDraft = ref<LlmDraft | null>(null)
   const interactionDraft = ref<InteractionsDraft | null>(null)
+  const advancedDraft = ref<AdvancedDraft | null>(null)
   const notice = ref<string | null>(null)
   const feedback = ref<{ ok: boolean; text: string } | null>(null)
   const serverLine = ref<string | null>(null)
@@ -107,6 +110,7 @@ export const useConsole = defineStore("console", () => {
     | { screen: "robot"; sent: RobotDraft }
     | { screen: "llm"; sent: LlmDraft }
     | { screen: "interactions"; sent: InteractionsDraft }
+    | { screen: "advanced"; sent: AdvancedDraft }
   const localApply = ref<PendingApply | null>(null)
   const applying = ref(false)
   const audioState = ref<Record<"volume" | "speech_speed", "" | "saving" | "saved" | "error">>({ volume: "", speech_speed: "" })
@@ -155,7 +159,14 @@ export const useConsole = defineStore("console", () => {
     if (!applied || !interactionDraft.value) return false
     return !sameJson(interactionDraft.value, interactionsDraftFrom(applied))
   })
-  const isDirty = computed(() => robotDirty.value || llmDirty.value || llmContentPending.value || interactionDirty.value || contentDirty.value || scenarioDirty.value)
+  const advancedDirty = computed(() => {
+    const applied = screen.value.applied
+    if (!applied || !advancedDraft.value) return false
+    return !sameJson(advancedDraft.value, advancedDraftFrom(applied))
+  })
+  const isDirty = computed(() => robotDirty.value || llmDirty.value || llmContentPending.value || interactionDirty.value || advancedDirty.value || contentDirty.value || scenarioDirty.value)
+  // The local draft backup leaves out the advanced settings: a draft may hold a key typed by mistake.
+  const backupDirty = computed(() => robotDirty.value || llmDirty.value || llmContentPending.value || interactionDirty.value || contentDirty.value || scenarioDirty.value)
   const selectedScenario = computed(() => scenarios.value.find((item) => item.id === selectedScenarioId.value) ?? null)
   const sectionsMatchApplied = computed(() => {
     const applied = screen.value.applied
@@ -197,11 +208,13 @@ export const useConsole = defineStore("console", () => {
     const dirty =
       (robotDraft.value && previous ? !sameJson(robotDraft.value, robotDraftFrom(previous)) : false) ||
       (llmDraft.value && previous ? !sameJson(llmDraft.value, llmDraftFrom(previous)) : false) ||
-      (interactionDraft.value && previous ? !sameJson(interactionDraft.value, interactionsDraftFrom(previous)) : false)
-    if (!previous || !robotDraft.value || !llmDraft.value || !interactionDraft.value) {
+      (interactionDraft.value && previous ? !sameJson(interactionDraft.value, interactionsDraftFrom(previous)) : false) ||
+      (advancedDraft.value && previous ? !sameJson(advancedDraft.value, advancedDraftFrom(previous)) : false)
+    if (!previous || !robotDraft.value || !llmDraft.value || !interactionDraft.value || !advancedDraft.value) {
       robotDraft.value = robotDraftFrom(next)
       llmDraft.value = llmDraftFrom(next)
       interactionDraft.value = interactionsDraftFrom(next)
+      advancedDraft.value = advancedDraftFrom(next)
       if (originated) notice.value = null
     } else {
       // Rebase unchanged fields. A direct audio update must not erase other drafts.
@@ -224,8 +237,12 @@ export const useConsole = defineStore("console", () => {
       interactionDraft.value = pending?.screen === "interactions"
         ? acceptAppliedDraft(interactionDraft.value, pending.sent, interactionsApplied)
         : rebase(interactionDraft.value, interactionsDraftFrom(previous), interactionsApplied)
+      const advancedApplied = advancedDraftFrom(next)
+      advancedDraft.value = pending?.screen === "advanced"
+        ? acceptAppliedDraft(advancedDraft.value, pending.sent, advancedApplied)
+        : rebase(advancedDraft.value, advancedDraftFrom(previous), advancedApplied)
       if (originated) notice.value = null
-      else if (dirty && Object.keys(next).some((key) => !["revision", "volume", "speech_speed"].includes(key) && !sameJson(previous[key as keyof Applied], next[key as keyof Applied])) && (robotDirty.value || llmDirty.value || interactionDirty.value)) notice.value = NOTICE_EXTERNAL_APPLY
+      else if (dirty && Object.keys(next).some((key) => !["revision", "volume", "speech_speed"].includes(key) && !sameJson(previous[key as keyof Applied], next[key as keyof Applied])) && (robotDirty.value || llmDirty.value || interactionDirty.value || advancedDirty.value)) notice.value = NOTICE_EXTERNAL_APPLY
     }
   }
 
@@ -367,10 +384,10 @@ export const useConsole = defineStore("console", () => {
   }
   function dismissRecovery() { recovery.value = null; writeLocal("draft-backup", null) }
   watch(() => screen.value.applied, checkRecovery)
-  watch([robotDraft, llmDraft, interactionDraft, textDrafts, scenarioFormDraft, isDirty, draftBackupEnabled], () => {
+  watch([robotDraft, llmDraft, interactionDraft, textDrafts, scenarioFormDraft, backupDirty, draftBackupEnabled], () => {
     if (!recoveryChecked || recovery.value) return
     writeLocal("draft-backup-enabled", draftBackupEnabled.value)
-    writeLocal("draft-backup", draftBackupEnabled.value && isDirty.value ? { version: 1, path: location.pathname, robot: robotDirty.value ? robotDraft.value : null, llm: llmDirty.value ? llmDraft.value : null, interactions: interactionDirty.value ? interactionDraft.value : null, texts: textDrafts.value, scenario: scenarioDirty.value ? scenarioFormDraft.value : null } : null)
+    writeLocal("draft-backup", draftBackupEnabled.value && backupDirty.value ? { version: 1, path: location.pathname, robot: robotDirty.value ? robotDraft.value : null, llm: llmDirty.value ? llmDraft.value : null, interactions: interactionDirty.value ? interactionDraft.value : null, texts: textDrafts.value, scenario: scenarioDirty.value ? scenarioFormDraft.value : null } : null)
   }, { deep: true, flush: "post" })
 
   async function loadCapabilities() {
@@ -441,6 +458,7 @@ export const useConsole = defineStore("console", () => {
         if (!robotDraft.value) robotDraft.value = robotDraftFrom(applied)
         if (!llmDraft.value) llmDraft.value = llmDraftFrom(applied)
         if (!interactionDraft.value) interactionDraft.value = interactionsDraftFrom(applied)
+        if (!advancedDraft.value) advancedDraft.value = advancedDraftFrom(applied)
       }
     } catch {
       /* The socket error line covers a missing server. */
@@ -595,7 +613,7 @@ export const useConsole = defineStore("console", () => {
       setFeedback(false, problem)
       return
     }
-    const draft = screenName === "robot" ? robotDraft.value : screenName === "llm" ? llmDraft.value : interactionDraft.value
+    const draft = screenName === "robot" ? robotDraft.value : screenName === "llm" ? llmDraft.value : screenName === "advanced" ? advancedDraft.value : interactionDraft.value
     if (!draft) return
     applying.value = true
     try {
@@ -631,6 +649,7 @@ export const useConsole = defineStore("console", () => {
     if (screenName === "robot") robotDraft.value = robotDraftFrom(applied)
     if (screenName === "llm") llmDraft.value = llmDraftFrom(applied)
     if (screenName === "interactions") interactionDraft.value = interactionsDraftFrom(applied)
+    if (screenName === "advanced") advancedDraft.value = advancedDraftFrom(applied)
   }
 
   function patchRobot(patch: Partial<RobotDraft>) {
@@ -666,6 +685,7 @@ export const useConsole = defineStore("console", () => {
     resetDraft("robot")
     resetDraft("llm")
     resetDraft("interactions")
+    resetDraft("advanced")
     textDrafts.value = {}
     scenarioFormDraft.value = null
     contentDirty.value = false
@@ -673,6 +693,10 @@ export const useConsole = defineStore("console", () => {
     dismissRecovery()
     notice.value = null
     return true
+  }
+
+  function patchAdvanced(settings: Record<string, unknown>) {
+    advancedDraft.value = { zuruf_settings: settings }
   }
 
   function patchLlm(patch: Partial<LlmDraft>) {
@@ -954,6 +978,9 @@ export const useConsole = defineStore("console", () => {
     llmDirty,
     llmContentPending,
     interactionDirty,
+    advancedDraft,
+    advancedDirty,
+    patchAdvanced,
     notice,
     feedback,
     serverLine,

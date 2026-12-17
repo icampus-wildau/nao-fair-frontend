@@ -23,6 +23,7 @@
     "@nuxt/ui": "^4.1.0",
     "@openai/agents-realtime": "0.23.2",
     "pinia": "^3.0.3",
+    "smol-toml": "^1.9.1",
     "tailwindcss": "^4.1.14",
     "vue": "^3.5.22",
     "vue-router": "^4.6.3",

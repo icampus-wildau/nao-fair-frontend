@@ -34,6 +34,10 @@ pnpm run build   # writes dist/; the fair server serves it on the next start
 
 `NAO_FAIR_API_URL` overrides the proxy target. The default is `http://127.0.0.1:8000`. `pnpm run dev` and `pnpm run build` run on the host, even when the server is in the Dev Container. The container shares the host network.
 
+## Advanced Zuruf settings
+
+**System → Erweitert** edits Zuruf settings that have no form of their own (holding phrases, answer limits, session timings, another STT or LLM provider or model). `src/components/SchemaField.vue` renders the allowed part of Zuruf's schema that `GET /api/config/advanced` serves: tables, strings, numbers, booleans, enums, string lists and option maps; empty fields show the value that applies without them. The **TOML** view edits the same overlay with `smol-toml` (`src/model/advanced.ts`). The server checks each draft (`POST /api/config/advanced/check`) and refuses an Apply with errors; what may be set and why is in the server's [behavior](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#advanced-zuruf-settings). The LLM and robot screens name each of their fields that the overlay overrides. An unapplied advanced draft is not kept in the local draft backup, as it may hold a key typed by mistake.
+
 ## Conversation without a NAO
 
 Under **System → Tests**, **Mikrofontest starten** runs the applied pipeline with a transcript and input level. Opening the tests does not start the microphone. **Test beenden**, or leaving the test area, releases it. With no robot connected, **Gespräch ohne NAO testen** on the dashboard opens that screen.

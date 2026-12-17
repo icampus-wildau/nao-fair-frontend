@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ApplyBar from '../components/ApplyBar.vue'
+import OverrideNotice from '../components/OverrideNotice.vue'
 import SubNavigation from '../components/SubNavigation.vue'
 import InfoTip from '../components/InfoTip.vue'
 import MarkdownPreview from '../components/MarkdownPreview.vue'
@@ -536,6 +537,7 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
           </div>
         </template>
         <template v-else-if="section === 'model'">
+          <OverrideNotice :fields="{ llm_model: 'Modell', temperature: 'Temperatur', max_tokens: 'Maximale Antwort' }" />
           <div class="settings-form">
             <label class="field"><span>Modell</span><input :value="store.llmDraft.llm_model" type="text" @input="store.patchLlm({ llm_model: ($event.target as HTMLInputElement).value })" /></label>
             <div class="field-caption"><span>Temperatur</span><InfoTip text="Leer verwendet die Voreinstellung des Anbieters. Nicht jedes Modell unterstützt eine Temperatur." label="Temperatur erklären" /></div>
@@ -546,6 +548,7 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
         </template>
         <ReplacementEditor v-else-if="section === 'tts'" />
         <template v-else-if="section === 'stt'">
+          <OverrideNotice :fields="{ stt_vocabulary: 'Vokabular', region: 'Region', endpointing_seconds: 'Endpunktung', max_utterance_seconds: 'Maximale Äußerung', audio_enhancer: 'Audioverbesserung' }" />
           <VocabularyEditor />
           <details class="studio-details"><summary>Gladia-Einstellungen</summary><div class="settings-form">
             <label class="field"><span>Region</span><select aria-label="Region" :value="store.llmDraft.region" @change="store.patchLlm({ region: ($event.target as HTMLSelectElement).value })"><option v-for="region in store.gladiaRegions" :key="region" :value="region">{{ region }}</option><option v-if="!store.gladiaRegions.includes(store.llmDraft.region)" :value="store.llmDraft.region">{{ store.llmDraft.region }} (nicht unterstützt)</option></select></label>
