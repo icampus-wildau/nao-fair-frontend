@@ -64,7 +64,13 @@ const listening = computed(() => props.level?.gate === true)
 
 <template>
   <div class="mic-level" :class="{ 'is-empty': level === null, 'is-paused': level !== null && !listening }" data-mic-level>
-    <span class="mic-label">Mikrofon</span>
+    <span class="mic-label">
+      <span class="mic-speech" :class="{ 'is-on': speech === true, 'is-unknown': speech === null }" :title="speech === null ? undefined : speech ? 'Sprache erkannt' : 'Keine Sprache'" data-mic-speech>
+        <span class="dot" aria-hidden="true" />
+        <span v-if="speech !== null" class="visually-hidden">{{ speech ? "Sprache erkannt" : "Keine Sprache" }}</span>
+      </span>
+      Mikrofon
+    </span>
     <div
       v-if="level !== null"
       class="mic-bar"
@@ -88,12 +94,6 @@ const listening = computed(() => props.level?.gate === true)
       <span class="mic-hint">Kein Mikrofonsignal</span>
     </div>
     <span class="mic-db" data-mic-db>{{ dbText }}</span>
-    <span class="mic-speech" :class="{ 'is-on': speech === true }" data-mic-speech>
-      <template v-if="speech !== null">
-        <span class="dot" aria-hidden="true" />
-        <span>{{ speech ? "Sprache erkannt" : "Keine Sprache" }}</span>
-      </template>
-    </span>
   </div>
 </template>
 
@@ -109,7 +109,7 @@ const listening = computed(() => props.level?.gate === true)
   color: var(--ink);
 }
 .mic-level.is-paused { opacity: 0.45; }
-.mic-label { color: var(--muted); width: 4.75rem; flex: none; }
+.mic-label { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); flex: none; }
 .mic-bar { position: relative; display: flex; flex: 1; gap: 2px; height: 1rem; min-width: 0; }
 .mic-bar.is-dim { opacity: 0.45; }
 .seg {
@@ -125,17 +125,13 @@ const listening = computed(() => props.level?.gate === true)
 .seg.is-peak:not(.is-lit) { background: var(--charcoal); box-shadow: none; }
 .seg.is-peak.is-lit { box-shadow: inset 0 -3px 0 var(--charcoal); }
 .mic-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.8rem; background: color-mix(in srgb, var(--surface) 70%, transparent); }
-.mic-db { width: 5.5rem; flex: none; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.mic-speech { position: relative; display: inline-flex; align-items: center; gap: 0.4rem; width: 8.5rem; flex: none; color: var(--muted); }
-.mic-speech.is-on { color: var(--ink); }
+.mic-db { width: 4.5rem; flex: none; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+/* The VAD's verdict as a dot in front of the label; no dot space is lost without a VAD. */
+.mic-speech { display: inline-flex; }
+.mic-speech.is-unknown .dot { visibility: hidden; }
 .dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--raised); box-shadow: inset 0 0 0 1px var(--control); }
 .is-on .dot { background: var(--lime); box-shadow: inset 0 0 0 1px var(--lime-ink); }
-@media (max-width: 40rem) {
-  .mic-label { width: auto; }
-  .mic-db { width: 4.5rem; }
-  .mic-speech { width: auto; }
-  .mic-speech span:not(.dot) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   .seg { transition: none; }
 }

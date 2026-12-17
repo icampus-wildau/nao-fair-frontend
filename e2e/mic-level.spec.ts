@@ -46,7 +46,7 @@ test("the meter shows a dimmed empty state, then follows input_level events", as
   await expect(meter).toBeVisible()
   const height = (await meter.boundingBox())!.height
   await expect(meter.locator("[data-mic-empty]")).toContainText("Kein Mikrofonsignal")
-  await expect(page.locator("[data-mic-speech]")).toBeEmpty()
+  await expect(page.locator("[data-mic-speech]")).toHaveClass(/is-unknown/)
   await expect.poll(() => channel).not.toBeNull()
   await expect(page.locator("[data-screen=dashboard] .state.is-on")).toBeVisible()
 
@@ -70,7 +70,7 @@ test("the meter shows a dimmed empty state, then follows input_level events", as
 
   // No VAD ran: the dot is gone.
   channel!.send(level({ rms_dbfs: -3, peak_dbfs: -1, vad_probability: null, wakeword_score: null, gate_open: true }))
-  await expect(page.locator("[data-mic-speech]")).toBeEmpty()
+  await expect(page.locator("[data-mic-speech]")).toHaveClass(/is-unknown/)
   await expect(bar.locator(".seg.zone-clip.is-lit")).toHaveCount(1)
 
   await page.screenshot({ path: process.env.MIC_METER_SCREENSHOT ?? "test-results/mic-meter.png" })
