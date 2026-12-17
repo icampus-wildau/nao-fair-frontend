@@ -39,7 +39,7 @@ describe("phrases", () => {
   it("names every feedback class's text as a phrase key", () => {
     for (const item of FEEDBACK_CLASSES) expect(PHRASE_KEYS).toContain(item.key)
     expect(PHRASE_KEYS).toEqual(expect.arrayContaining(["holding_phrases", "stop", "repeat", "start_over"]))
-    expect(FEEDBACK_CLASSES.find((item) => item.key === "timeout")?.help).toContain("niemand spricht")
+    expect(FEEDBACK_CLASSES.find((item) => item.key === "no_speech")?.help).toContain("niemand gesprochen")
   })
 })
 

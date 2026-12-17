@@ -28,15 +28,16 @@ export const REASONING_EFFORTS: { id: ReasoningEffort; label: string }[] = [
 
 /**
  * Spoken feedback by error class: Zuruf's `session.feedback.<key>` switch and its
- * German text `phrases.de.<key>`. A new class (e.g. `no_speech`, Zuruf #631) is one more
+ * German text `phrases.de.<key>`. A new class is one more
  * entry here and in the server's `catalog.FEEDBACK_CLASSES`.
  */
 export const FEEDBACK_CLASSES: { key: string; label: string; help: string }[] = [
   {
     key: "timeout",
     label: "Zeitüberschreitung",
-    help: "Niemand hat gesprochen, die Eingabe war zu lang oder die Antwort hat zu lange gedauert. Dieser Text gilt derzeit auch, wenn nach dem Aktivieren niemand spricht.",
+    help: "Die Eingabe war zu lang oder die Antwort hat zu lange gedauert.",
   },
+  { key: "no_speech", label: "Nichts gehört", help: "Nach dem Aktivieren hat niemand gesprochen." },
   { key: "not_understood", label: "Nicht verstanden", help: "Der Gesprächsschritt ist auf dem Weg zur Antwort gescheitert, z. B. durch einen Fehler in der Verarbeitung." },
   { key: "listen_failed", label: "Zuhören nicht möglich", help: "Spracherkennung oder Mikrofon sind ausgefallen." },
   { key: "service_unavailable", label: "Antwortdienst nicht erreichbar", help: "Der Antwortdienst lehnt den Schlüssel ab, ist ausgelastet oder kennt das Modell nicht." },
