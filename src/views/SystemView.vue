@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue"
 import { useRoute } from "vue-router"
+import AdvancedView from "./AdvancedView.vue"
 import KeysView from "./KeysView.vue"
 import ProgramsView from "./ProgramsView.vue"
 import SystemTestsView from "./SystemTestsView.vue"
 import InfoTip from "../components/InfoTip.vue"
 import SubNavigation from "../components/SubNavigation.vue"
+import { settingCount } from "../model/advanced"
 import { useConsole } from "../stores/console"
 
 const store = useConsole()
 const route = useRoute()
 const section = computed(() => {
   const id = route.query.abschnitt
-  return id === "tests" || id === "schluessel" || id === "programme" ? id : "uebersicht"
+  return id === "tests" || id === "schluessel" || id === "programme" || id === "erweitert" ? id : "uebersicht"
 })
 const labels: Record<string, string> = { nao: "NAO", bridge: "Mikrofonbrücke", autostart: "Autostart-Prozess", openai: "OpenAI", gladia: "Gladia" }
 const states: Record<string, string> = { ready: "Bereit", missing: "Fehlt", disconnected: "Getrennt", blocked: "NAO nicht erreichbar", unknown: "Nicht geprüft", waiting: "Stream verbindet", running: "Läuft", stopped: "Läuft nicht" }
@@ -30,11 +32,16 @@ const keySummary = computed(() => {
   const ready = slots.filter((slot) => slot.status !== "missing").length
   return ready === slots.length ? "Bereit" : `${ready} von ${slots.length} bereit`
 })
+const advancedSummary = computed(() => {
+  const count = settingCount(store.screen.applied?.zuruf_settings ?? {})
+  return count ? `${count} ${count === 1 ? "Wert" : "Werte"} gesetzt` : "Zuruf-Einstellungen"
+})
 const sections = computed(() => [
   { id: "uebersicht", label: "Übersicht", summary: overviewSummary.value, to: "/system" },
   { id: "programme", label: "Programme", summary: "Installation", to: "/system?abschnitt=programme" },
   { id: "schluessel", label: "Schlüssel", summary: keySummary.value, to: "/system?abschnitt=schluessel" },
   { id: "tests", label: "Tests", summary: "Browser-Gespräch", to: "/system?abschnitt=tests" },
+  { id: "erweitert", label: "Erweitert", summary: advancedSummary.value, to: "/system?abschnitt=erweitert" },
 ])
 onMounted(() => store.loadSystem())
 </script>
@@ -52,6 +59,7 @@ onMounted(() => store.loadSystem())
       </SubNavigation>
       <SystemTestsView v-if="section === 'tests'" class="studio-main system-tests" />
       <ProgramsView v-else-if="section === 'programme'" class="studio-main" />
+      <AdvancedView v-else-if="section === 'erweitert'" />
       <div v-else-if="section === 'schluessel'" class="studio-main keys-host">
         <KeysView />
       </div>

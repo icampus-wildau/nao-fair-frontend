@@ -1,3 +1,4 @@
+import type { AdvancedCheck, AdvancedView, Settings } from "../model/advanced"
 import type { SystemReport, References } from "../model/operator"
 import type { Scenario } from "../model/scenario"
 import type {
@@ -213,6 +214,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ screen, draft, expected_revision: expectedRevision }),
     }),
+  advanced: () => request<AdvancedView>("/api/config/advanced"),
+  checkAdvanced: (settings: Settings) =>
+    request<AdvancedCheck>("/api/config/advanced/check", { method: "POST", body: JSON.stringify({ zuruf_settings: settings }) }),
   sendMessage: (text: string) => request<unknown>("/api/conversation/message", { method: "POST", body: JSON.stringify({ text }) }),
   startConversation: () => request<unknown>("/api/conversation/start", { method: "POST" }),
   stopConversation: () => request<unknown>("/api/conversation/stop", { method: "POST" }),

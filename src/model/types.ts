@@ -3,7 +3,7 @@ import type { GestureId, TriggerId } from "./triggers"
 export type ConnectionState = "disconnected" | "connecting" | "connected"
 export type ConversationState = "idle" | "listening" | "thinking" | "speaking"
 export type Speaker = "visitor" | "nao"
-export type ConfigScreen = "robot" | "llm" | "interactions"
+export type ConfigScreen = "robot" | "llm" | "interactions" | "advanced"
 
 export interface Connection {
   state: ConnectionState
@@ -111,6 +111,8 @@ export interface Applied {
   dialogs: Dialog[]
   active_dialog_id: string | null
   autostart_enabled: boolean
+  /** Advanced Zuruf settings: an overlay over the curated screens (System → Erweitert). */
+  zuruf_settings: Record<string, unknown>
 }
 
 export interface Picture {

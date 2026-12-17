@@ -6,6 +6,7 @@ import Glyph from "../components/Glyph.vue"
 import { stopIcon, volumeIcon } from "../icons"
 import InfoTip from "../components/InfoTip.vue"
 import ApplyBar from "../components/ApplyBar.vue"
+import OverrideNotice from "../components/OverrideNotice.vue"
 import SubNavigation from "../components/SubNavigation.vue"
 import TriggerList from "../components/TriggerList.vue"
 import { robotDraftFrom } from "../model/drafts"
@@ -197,6 +198,7 @@ async function testSpeech() {
             </select>
           </label>
           <div class="subsection-heading"><h2>Gesprächseinstellungen</h2></div>
+          <OverrideNotice :fields="{ listen_seconds: 'Zuhör-Timeout', history_reset_seconds: 'Kontext zurücksetzen', response_timeout_seconds: 'Max. LLM-Antwortzeit', follow_up_delay_seconds: 'Mikrofon-Reaktivierung nach TTS' }" />
           <label v-for="field in TIMING_FIELDS" :key="field.key" class="timing">
             <span>
               <strong>{{ field.label }}</strong> <InfoTip :text="field.help" :label="`${field.label} erklären`" />

@@ -41,6 +41,7 @@ function applied(): Applied {
     autostart_enabled: true,
     dialogs: [],
     active_dialog_id: null,
+    zuruf_settings: {},
     triggers: {
       front_head: binding("toggle_conversation"),
       middle_head: binding(null),

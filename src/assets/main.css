@@ -615,3 +615,23 @@ a.tile { color: inherit; text-decoration: none; }
   .action-picker-button, .action-option { min-height: 44px; height: auto; }
   .sensor-heading { padding-right: 48px; }
 }
+/* System → Erweitert: the schema form, the TOML editor and the check (vschroeter/Zuruf#624). */
+.advanced-page { overflow: auto; }
+.advanced-intro { max-width: 760px; margin-bottom: 12px; }
+.advanced-modes { display: flex; gap: 4px; }.advanced-modes .btn { min-height: 30px; padding: 3px 10px; }.advanced-modes [aria-pressed="true"] { background: var(--active); }
+.advanced-findings { max-width: 760px; margin-bottom: 12px; }
+.advanced-finding-list { list-style: none; margin: 0; padding: 0; }
+.advanced-finding { display: flex; gap: 8px; padding: 6px 8px; border-left: 3px solid var(--control); background: var(--raised); margin-bottom: 4px; overflow-wrap: anywhere; }
+.advanced-finding[data-severity="error"] { border-left-color: var(--negative); background: var(--danger-bg); }
+.advanced-finding[data-severity="warning"] { border-left-color: #b88a00; background: var(--notice-bg); }
+.advanced-form, .advanced-toml { max-width: 760px; }
+.advanced-toml textarea { height: auto; min-height: 280px; font-family: var(--mono); font-size: 13px; }
+.advanced-table { border-top: 1px solid var(--line); padding-left: 12px; }.advanced-table.is-top { padding-left: 0; }
+.advanced-table > summary { cursor: pointer; padding: 10px 0; }.advanced-table > summary code, .advanced-field code { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.advanced-description { margin-bottom: 8px; white-space: pre-line; }
+.advanced-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; }.advanced-field .field-caption { margin-bottom: 0; flex-wrap: wrap; }
+.advanced-field input, .advanced-field select, .advanced-field textarea { min-height: 36px; border: 1px solid var(--control); border-radius: var(--radius); background: #fff; padding: 6px 10px; min-width: 0; }
+.advanced-field textarea { resize: vertical; font-family: var(--mono); font-size: 13px; }
+.advanced-field[data-set="true"] input, .advanced-field[data-set="true"] select, .advanced-field[data-set="true"] textarea { border-color: #91ad1c; background: #fbfef0; }
+.advanced-reset { margin-left: auto; border: 0; background: transparent; padding: 0 4px; font-size: 12px; text-decoration: underline; color: var(--muted); }
+.override-notice { margin: 0 0 12px; padding: 8px 12px; background: var(--notice-bg); color: var(--notice-ink); max-width: 640px; }.override-notice a { color: inherit; font-weight: 500; }

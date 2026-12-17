@@ -39,6 +39,15 @@ export interface InteractionsDraft {
   autostart_enabled: boolean
 }
 
+/** System → Erweitert: Zuruf settings over the curated screens (`model/advanced.ts`). */
+export interface AdvancedDraft {
+  zuruf_settings: Record<string, unknown>
+}
+
+export function advancedDraftFrom(applied: Applied): AdvancedDraft {
+  return { zuruf_settings: JSON.parse(JSON.stringify(applied.zuruf_settings ?? {})) as Record<string, unknown> }
+}
+
 export interface AddressField {
   value: string
   dirty: boolean
