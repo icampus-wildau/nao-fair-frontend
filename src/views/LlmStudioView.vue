@@ -357,6 +357,12 @@ async function updateSelected() {
   if (!scenarioName.value.trim()) { store.feedback = { ok: false, text: 'Das Szenario braucht einen Namen.' }; return }
   await store.saveScenario(store.selectedScenario.id, scenarioName.value.trim(), scenarioDescription.value.trim())
 }
+/** The scenario form's own reset: Apply never saves a scenario, so the changes footer does not count it. */
+function discardScenarioForm() {
+  const selected = store.selectedScenario
+  scenarioName.value = selected?.name ?? ''
+  scenarioDescription.value = selected?.description ?? ''
+}
 function beginCreateScenario() {
   if (store.selectedScenario) createOpen.value = true
   else if (window.matchMedia('(max-width: 1100px)').matches) { inspectedScenarioId.value = null; scenarioDetailOpen.value = true }
@@ -450,7 +456,7 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
 </script>
 <template>
   <section class="studio-view" data-screen="llm">
-    <ApplyBar :dirty="store.llmDirty || store.contentDirty || store.llmContentPending || store.interactionDirty || store.scenarioDirty" :interrupts="store.llmDirty || store.contentDirty || store.llmContentPending" :busy="busy" :can-apply="Boolean(store.screen.applied)" :current="store.llmDraft" :baseline="baseline" :extra-changes="textChanges" :message="store.llmContentPending ? 'Gespeicherte Texte sind noch nicht übernommen.' : undefined" @apply="applyStudio" @reset="resetStudio" />
+    <ApplyBar :dirty="store.llmDirty || store.contentDirty || store.llmContentPending || store.interactionDirty" :interrupts="store.llmDirty || store.contentDirty || store.llmContentPending" :busy="busy" :can-apply="Boolean(store.screen.applied)" :current="store.llmDraft" :baseline="baseline" :extra-changes="textChanges" :message="store.llmContentPending ? 'Gespeicherte Texte sind noch nicht übernommen.' : undefined" @apply="applyStudio" @reset="resetStudio" />
     <div ref="studio" class="studio" :class="{ 'has-editor': hasEditor, 'has-scenario': section === 'scenario', 'has-dialogs': section === 'dialogs', 'scenario-detail-open': scenarioDetailOpen }" :style="{ '--editor-width': `${editorWidth}px` }">
       <SubNavigation label="Inhalte" :current="current.label">
         <button type="button" class="tile tile-pin rule-after" :class="{ 'is-on': section === 'scenario' }" :aria-current="section === 'scenario' ? 'true' : undefined" @click="chooseSection('scenario')">
@@ -587,7 +593,9 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
           <div class="actions">
             <button v-if="!store.selectedScenario" type="button" class="btn-lime scenario-detail-trigger" @click="createScenario">Neues Szenario speichern</button>
             <button v-if="store.selectedScenario" type="button" class="btn-lime" :disabled="scenarioUnchanged" :title="scenarioUnchanged ? 'Die Konfiguration entspricht dem Szenario.' : undefined" @click="updateSelected">Aktualisieren</button>
+            <button v-if="nameDirty" type="button" class="btn" @click="discardScenarioForm">Verwerfen</button>
           </div>
+          <p v-if="nameDirty" class="help">Name und Beschreibung sind noch nicht gespeichert. „Lokal speichern“ übernimmt nur die Einstellungen, nicht das Szenario.</p>
         </template>
       </aside>
     </div>
