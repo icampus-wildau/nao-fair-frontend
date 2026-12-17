@@ -1,4 +1,5 @@
 import { parse, stringify } from "smol-toml"
+import { FEEDBACK_CLASSES, PHRASE_KEYS } from "./announcements"
 
 /**
  * Advanced Zuruf settings (vschroeter/Zuruf#624): a free-form overlay in the shape of
@@ -210,6 +211,17 @@ const CURATED_PATHS: Record<string, Path> = {
   history_reset_seconds: ["session", "history_reset_seconds"],
   response_timeout_seconds: ["session", "response_timeout_seconds"],
   ...Object.fromEntries(GLADIA_OPTIONS.map((key) => [key, ["services", "stt", "options", key]])),
+  // vschroeter/Zuruf#632; Erweitert cannot set session.commands, so voice commands never overlap.
+  reasoning_effort: ["services", "llm", "reasoning_effort"],
+  prompt_warmup: ["answer", "prompt_warmup"],
+  history_turns: ["answer", "history_turns"],
+  answer_timeout_seconds: ["answer", "timeout_seconds"],
+  follow_up: ["session", "follow_up"],
+  holding_phrases_enabled: ["session", "holding_phrases"],
+  holding_late_seconds: ["session", "holding_phrases", "late_seconds"],
+  feedback_cooldown_seconds: ["session", "feedback", "cooldown_seconds"],
+  ...Object.fromEntries(FEEDBACK_CLASSES.map(({ key }) => [`feedback.${key}`, ["session", "feedback", key]])),
+  ...Object.fromEntries(PHRASE_KEYS.map((key) => [`phrases.${key}`, ["phrases", "de", key]])),
 }
 
 /**
@@ -228,7 +240,7 @@ export function overriddenFields(settings: Settings | null | undefined): Record<
   }
   const llm = getAt(settings, ["services", "llm", "provider"])
   if (typeof llm === "string" && llm !== "openai") {
-    for (const key of ["llm_model", "temperature", "max_tokens"]) result[key] = `services.llm.provider = ${llm}`
+    for (const key of ["llm_model", "temperature", "max_tokens", "reasoning_effort"]) result[key] = `services.llm.provider = ${llm}`
   }
   return result
 }

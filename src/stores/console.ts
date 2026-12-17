@@ -36,6 +36,7 @@ import {
   type RobotDraft,
 } from "../model/drafts"
 import { alphabetical, type SystemReport } from "../model/operator"
+import { asZurufDefaults, type ZurufDefaults } from "../model/announcements"
 import { readLocal, localRef, writeLocal } from "../model/local-state"
 import { combinationFrom, combinationFromApplied, sameCombination, scenarioBadges, type Scenario } from "../model/scenario"
 import {
@@ -83,6 +84,7 @@ export const useConsole = defineStore("console", () => {
   const feedback = ref<{ ok: boolean; text: string } | null>(null)
   const serverLine = ref<string | null>(null)
   const capabilities = ref<Capabilities | null>(null)
+  const zurufDefaults = ref<ZurufDefaults | null>(null)
   const content = ref<ContentItem[]>([])
   const appliedContent = ref<Record<string, string> | null>(null)
   const scenarios = ref<Scenario[]>([])
@@ -398,6 +400,15 @@ export const useConsole = defineStore("console", () => {
     }
   }
 
+  /** Zuruf's values for empty fields, shown as placeholders (vschroeter/Zuruf#632). */
+  async function loadZurufDefaults() {
+    try {
+      zurufDefaults.value = asZurufDefaults(await api.zurufDefaults()) ?? zurufDefaults.value
+    } catch {
+      /* Without them the fields stay empty; nothing else depends on them. */
+    }
+  }
+
   async function loadLibrary() {
     try {
       const [nextContent, nextScenarios] = await Promise.all([api.listContent(), api.listScenarios()])
@@ -472,6 +483,7 @@ export const useConsole = defineStore("console", () => {
     connectSocket()
     useConversation().start()
     void loadCapabilities()
+    void loadZurufDefaults()
     void loadLibrary()
     void loadAppliedContent()
     void loadSecrets()
@@ -554,12 +566,28 @@ export const useConsole = defineStore("console", () => {
         const problem = settingError(rangeFor(field.key), draft[field.key], field.label)
         if (problem) return problem
       }
+      if (draft.holding_late_seconds !== null) {
+        const problem = settingError(rangeFor("holding_late_seconds"), draft.holding_late_seconds, "Haltephrase nach")
+        if (problem) return problem
+      }
+      if (draft.feedback_cooldown_seconds !== null) {
+        const problem = settingError(rangeFor("feedback_cooldown_seconds"), draft.feedback_cooldown_seconds, "Pause zwischen Fehlermeldungen")
+        if (problem) return problem
+      }
     }
     if (screenName === "llm" && llmDraft.value) {
       const draft = llmDraft.value
       if (!draft.llm_model.trim()) return "Das Modell fehlt."
       if (draft.temperature !== null && (!Number.isFinite(draft.temperature) || draft.temperature < 0 || draft.temperature > 2)) return "Die Temperatur liegt zwischen 0 und 2."
       if (draft.max_tokens !== null && (!Number.isInteger(draft.max_tokens) || draft.max_tokens < 1 || draft.max_tokens > 128000)) return "Die Antwortlänge braucht eine ganze Zahl zwischen 1 und 128000."
+      if (draft.history_turns !== null) {
+        const problem = settingError(rangeFor("history_turns"), draft.history_turns, "Gesprächsverlauf", "Runden")
+        if (problem) return problem
+      }
+      if (draft.answer_timeout_seconds !== null) {
+        const problem = settingError(rangeFor("answer_timeout_seconds"), draft.answer_timeout_seconds, "Zeitlimit je Modellanfrage")
+        if (problem) return problem
+      }
       if (!gladiaRegions.value.includes(draft.region)) return `Gladia-Region: Bitte ${gladiaRegions.value.join(" oder ")} wählen.`
       const recognitionLanguage = languageError(draft.language, "Erkennungssprache")
       if (recognitionLanguage) return recognitionLanguage
@@ -985,6 +1013,7 @@ export const useConsole = defineStore("console", () => {
     feedback,
     serverLine,
     capabilities,
+    zurufDefaults,
     content,
     scenarios,
     selectedScenarioId,

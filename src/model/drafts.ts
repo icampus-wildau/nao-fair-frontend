@@ -1,3 +1,4 @@
+import type { Phrases, ReasoningEffort, VoiceCommand } from "./announcements"
 import { TRIGGER_IDS, type TriggerId } from "./triggers"
 import type { Applied, Dialog, GestureBinding, KnownRobot, TtsReplacement, SttTerm, TriggerBinding, SettingKey, TimingRange } from "./types"
 
@@ -13,6 +14,13 @@ export interface RobotDraft {
   history_reset_seconds: number
   response_timeout_seconds: number
   follow_up_delay_seconds: number
+  follow_up: boolean
+  holding_phrases_enabled: boolean
+  holding_late_seconds: number | null
+  feedback: Record<string, boolean>
+  feedback_cooldown_seconds: number | null
+  voice_commands: VoiceCommand[]
+  phrases: Phrases
 }
 
 export interface LlmDraft {
@@ -30,6 +38,10 @@ export interface LlmDraft {
   personality_id: string | null
   tts_replacements: TtsReplacement[]
   stt_vocabulary: SttTerm[]
+  reasoning_effort: ReasoningEffort | null
+  prompt_warmup: boolean
+  history_turns: number | null
+  answer_timeout_seconds: number | null
 }
 
 export interface InteractionsDraft {
@@ -64,6 +76,10 @@ const DEFAULT_RANGES: Record<SettingKey, TimingRange> = {
   follow_up_delay_seconds: { min: 0, max: 2, step: 0.1 },
   endpointing_seconds: { min: 0.01, max: 10, step: 0.01 },
   max_utterance_seconds: { min: 5, max: 60, step: 1, integer: true },
+  holding_late_seconds: { min: 0.1, max: 10, step: 0.1 },
+  feedback_cooldown_seconds: { min: 0, max: 3600, step: 1 },
+  answer_timeout_seconds: { min: 1, max: 300, step: 1 },
+  history_turns: { min: 0, max: 1000, step: 1, integer: true },
 }
 
 export function emptyGesture(enabled = true): GestureBinding {
@@ -114,6 +130,13 @@ export function robotDraftFrom(applied: Applied): RobotDraft {
     history_reset_seconds: applied.history_reset_seconds,
     response_timeout_seconds: applied.response_timeout_seconds,
     follow_up_delay_seconds: applied.follow_up_delay_seconds,
+    follow_up: applied.follow_up !== false,
+    holding_phrases_enabled: applied.holding_phrases_enabled === true,
+    holding_late_seconds: applied.holding_late_seconds ?? null,
+    feedback: { ...(applied.feedback ?? {}) },
+    feedback_cooldown_seconds: applied.feedback_cooldown_seconds ?? null,
+    voice_commands: [...(applied.voice_commands ?? [])],
+    phrases: JSON.parse(JSON.stringify(applied.phrases ?? {})) as Phrases,
   }
 }
 
@@ -133,6 +156,10 @@ export function llmDraftFrom(applied: Applied): LlmDraft {
     personality_id: applied.personality_id,
     tts_replacements: applied.tts_replacements.map((entry) => ({ ...entry })),
     stt_vocabulary: applied.stt_vocabulary.map((entry) => ({ ...entry })),
+    reasoning_effort: applied.reasoning_effort ?? null,
+    prompt_warmup: applied.prompt_warmup === true,
+    history_turns: applied.history_turns ?? null,
+    answer_timeout_seconds: applied.answer_timeout_seconds ?? null,
   }
 }
 
@@ -218,8 +245,8 @@ export function timingRange(
 }
 
 /** Why a setting is outside the server's contract, or null. Nothing is clamped. */
-export function settingError(range: { min: number; max: number; integer: boolean }, value: number, label: string): string | null {
-  const unit = `${range.min} bis ${range.max} Sekunden`
+export function settingError(range: { min: number; max: number; integer: boolean }, value: number, label: string, unitName = "Sekunden"): string | null {
+  const unit = `${range.min} bis ${range.max}${unitName ? ` ${unitName}` : ""}`
   if (!Number.isFinite(value)) return `${label}: Bitte eine Zahl von ${unit} eingeben.`
   if (range.integer && !Number.isInteger(value)) return `${label}: Bitte eine ganze Zahl von ${unit} eingeben.`
   if (value < range.min || value > range.max) return `${label}: Der Wert muss zwischen ${unit} liegen.`

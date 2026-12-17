@@ -7,6 +7,8 @@ import { stopIcon, volumeIcon } from "../icons"
 import InfoTip from "../components/InfoTip.vue"
 import ApplyBar from "../components/ApplyBar.vue"
 import OverrideNotice from "../components/OverrideNotice.vue"
+import PhraseField from "../components/PhraseField.vue"
+import { FEEDBACK_CLASSES, feedbackOn, optionalNumber, VOICE_COMMANDS, withFeedback, withVoiceCommand, type VoiceCommand } from "../model/announcements"
 import SubNavigation from "../components/SubNavigation.vue"
 import TriggerList from "../components/TriggerList.vue"
 import { robotDraftFrom } from "../model/drafts"
@@ -17,11 +19,12 @@ import { TIMING_FIELDS } from "../model/types"
 import { useConsole } from "../stores/console"
 import { useConversation } from "../stores/conversation"
 
-type SectionId = "texte" | "sprache" | "bewegung" | "sensoren"
+type SectionId = "texte" | "sprache" | "ansagen" | "bewegung" | "sensoren"
 type Phrase = { text: string; pinned: boolean; used: number }
 const SECTIONS: { id: SectionId; label: string }[] = [
   { id: "sprache", label: "Sprache & Audio" },
   { id: "texte", label: "Vorgefertigte Texte" },
+  { id: "ansagen", label: "Ansagen & Befehle" },
   { id: "bewegung", label: "Bewegung" },
   { id: "sensoren", label: "Sensoren" },
 ]
@@ -40,6 +43,11 @@ const baseline = computed(() => (store.screen.applied ? robotDraftFrom(store.scr
 const orderedPhrases = computed(() => [...phrases.value].sort((a, b) => Number(b.pinned) - Number(a.pinned) || a.text.localeCompare(b.text, "de")))
 const phraseSplit = computed(() => orderedPhrases.value.findIndex((row, index) => row.pinned && orderedPhrases.value[index + 1] && !orderedPhrases.value[index + 1]!.pinned))
 const sensorRows = computed(() => store.capabilities ? store.view.triggers.filter((row) => store.capabilities!.sensors.includes(row.id)) : [])
+const defaults = computed(() => store.zurufDefaults)
+const feedbackOverrides = computed(() => ({
+  feedback_cooldown_seconds: "Pause zwischen Fehlermeldungen",
+  ...Object.fromEntries(FEEDBACK_CLASSES.flatMap((item) => [[`feedback.${item.key}`, item.label], [`phrases.${item.key}`, `Text: ${item.label}`]])),
+}))
 const autostartOn = computed(() => (store.screen.applied ? store.screen.applied.autostart_enabled !== false : null))
 
 const languages = computed(() => {
@@ -70,6 +78,11 @@ function summary(id: SectionId): string {
   if (id === "texte") {
     const count = phrases.value.length
     return count === 1 ? "1 Text" : count ? `${count} Texte` : "Keine Texte"
+  }
+  if (id === "ansagen") {
+    const draft = store.robotDraft
+    if (!draft) return "—"
+    return draft.holding_phrases_enabled ? "Haltephrasen an" : "Haltephrasen aus"
   }
   if (id === "sprache") return languages.value.find((item) => item.id === store.robotDraft?.tts_language)?.label ?? "—"
   if (id === "sensoren") {
@@ -215,6 +228,11 @@ async function testSpeech() {
             />
             <span>s</span>
           </label>
+          <OverrideNotice :fields="{ follow_up: 'Nachfragen ohne Aktivierung' }" />
+          <label class="switch-row">
+            <span>Nachfragen ohne Aktivierung <InfoTip text="Nach einer Antwort hört NAO für das Zuhör-Timeout weiter zu, sodass der Besucher ohne Tastendruck nachfragen kann. Aus: Jede Frage braucht eine neue Aktivierung." label="Nachfragen erklären" /></span>
+            <input type="checkbox" aria-label="Nachfragen ohne Aktivierung" :checked="store.robotDraft.follow_up" @change="store.patchRobot({ follow_up: ($event.target as HTMLInputElement).checked })" />
+          </label>
           <div class="subsection-heading"><h2>Mikrofon &amp; Erkennung</h2></div>
           <label class="switch-row">
             <span>Mikrofon</span>
@@ -252,6 +270,55 @@ async function testSpeech() {
             <button type="button" class="btn-danger" :aria-label="`${row.text} entfernen`" @click="removePhrase(row)">Entfernen</button>
           </div>
         </div>
+      </article>
+
+      <article v-show="section === 'ansagen'" class="panel studio-main robot-pane-ansagen">
+        <div class="panel-head">
+          <h2>Ansagen &amp; Befehle</h2>
+          <InfoTip text="Was NAO von sich aus sagt, während er auf eine Antwort wartet oder wenn etwas schiefgeht, und auf welche Sprachbefehle er hört. Leere Felder verwenden die Vorgaben von Zuruf. Die Texte gelten für deutsche Gespräche." label="Ansagen erklären" />
+        </div>
+        <p v-if="!store.robotDraft" class="why">Die Einstellungen erscheinen, sobald der Server eine Konfiguration schickt.</p>
+        <template v-else>
+          <div class="subsection-heading is-first"><h2>Haltephrasen</h2></div>
+          <OverrideNotice :fields="{ holding_phrases_enabled: 'Haltephrasen', holding_late_seconds: 'Haltephrase nach', 'phrases.holding_phrases': 'Haltephrasen-Texte' }" />
+          <label class="switch-row">
+            <span>Haltephrase bei langer Antwort <InfoTip text="Kommt nach dem Ende der Frage so lange keine Antwort, sagt NAO kurz einen dieser Sätze. Er zählt nicht zum Gesprächsverlauf." label="Haltephrasen erklären" /></span>
+            <input type="checkbox" aria-label="Haltephrase bei langer Antwort" :checked="store.robotDraft.holding_phrases_enabled" @change="store.patchRobot({ holding_phrases_enabled: ($event.target as HTMLInputElement).checked })" />
+          </label>
+          <label class="timing">
+            <span><strong>Haltephrase nach</strong> <InfoTip text="Wartezeit nach dem Ende der Frage, bevor die Haltephrase kommt. Leer verwendet die Voreinstellung von Zuruf." label="Haltephrase nach erklären" /></span>
+            <input class="num" aria-label="Haltephrase nach" type="number" :min="store.rangeFor('holding_late_seconds').min" :max="store.rangeFor('holding_late_seconds').max" :step="store.rangeFor('holding_late_seconds').step" :value="store.robotDraft.holding_late_seconds ?? ''" :placeholder="defaults ? String(defaults.holding_late_seconds) : ''" @input="store.patchRobot({ holding_late_seconds: optionalNumber(($event.target as HTMLInputElement).value) })" />
+            <span>s</span>
+          </label>
+          <PhraseField phrase="holding_phrases" label="Haltephrasen" help="Ein Satz pro Zeile; NAO wählt zufällig, nie zweimal hintereinander denselben." list />
+
+          <div class="subsection-heading"><h2>Fehlermeldungen</h2></div>
+          <OverrideNotice :fields="feedbackOverrides" />
+          <p class="help">NAO sagt diese Sätze, wenn ein Gesprächsschritt scheitert. Ausgeschaltete Fehler bleiben stumm.</p>
+          <div v-for="item in FEEDBACK_CLASSES" :key="item.key" class="feedback-row">
+            <label class="switch-row">
+              <span>{{ item.label }} <InfoTip :text="item.help" :label="`${item.label} erklären`" /></span>
+              <input type="checkbox" :aria-label="`${item.label} ansagen`" :checked="feedbackOn(store.robotDraft.feedback, item.key, defaults)" @change="store.patchRobot({ feedback: withFeedback(store.robotDraft.feedback, item.key, ($event.target as HTMLInputElement).checked, defaults) })" />
+            </label>
+            <PhraseField :phrase="item.key" :label="`Text: ${item.label}`" />
+          </div>
+          <label class="timing">
+            <span><strong>Pause zwischen Fehlermeldungen</strong> <InfoTip text="Höchstens eine Fehlermeldung in dieser Zeit; weitere Fehler bleiben stumm. Leer verwendet die Voreinstellung von Zuruf." label="Pause erklären" /></span>
+            <input class="num" aria-label="Pause zwischen Fehlermeldungen" type="number" :min="store.rangeFor('feedback_cooldown_seconds').min" :max="store.rangeFor('feedback_cooldown_seconds').max" :step="store.rangeFor('feedback_cooldown_seconds').step" :value="store.robotDraft.feedback_cooldown_seconds ?? ''" :placeholder="defaults ? String(defaults.feedback_cooldown_seconds) : ''" @input="store.patchRobot({ feedback_cooldown_seconds: optionalNumber(($event.target as HTMLInputElement).value) })" />
+            <span>s</span>
+          </label>
+
+          <div class="subsection-heading"><h2>Sprachbefehle</h2></div>
+          <OverrideNotice :fields="{ 'phrases.stop': 'Stopp-Sätze', 'phrases.repeat': 'Wiederholen-Sätze', 'phrases.start_over': 'Von-vorne-Sätze' }" />
+          <p class="help">Feste Sätze, auf die NAO ohne Sprachmodell reagiert. Stopp ist immer aktiv.</p>
+          <div v-for="command in VOICE_COMMANDS" :key="command.key" class="feedback-row">
+            <label class="switch-row">
+              <span>{{ command.label }} <InfoTip :text="command.help" :label="`${command.label} erklären`" /></span>
+              <input type="checkbox" :aria-label="`Sprachbefehl ${command.label}`" :checked="command.key === 'stop' || store.robotDraft.voice_commands.includes(command.key as VoiceCommand)" :disabled="command.key === 'stop'" @change="command.key !== 'stop' && store.patchRobot({ voice_commands: withVoiceCommand(store.robotDraft.voice_commands, command.key as VoiceCommand, ($event.target as HTMLInputElement).checked) })" />
+            </label>
+            <PhraseField :phrase="command.key" :label="`Sätze: ${command.label}`" help="Ein Satz pro Zeile." list />
+          </div>
+        </template>
       </article>
 
       <article v-show="section === 'bewegung'" class="panel studio-main robot-pane-motion">

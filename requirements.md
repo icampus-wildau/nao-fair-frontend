@@ -27,6 +27,10 @@ Studio contains **Szenario**, **System-Prompt**, **Hintergrundwissen**,
 `/schluessel` paths redirect to their current locations. Presets and setups are gone
 (vschroeter/Zuruf#500); `/setups` is no route any more.
 
+Roboter contains **Sprache & Audio**, **Vorgefertigte Texte**, **Ansagen & Befehle**
+(holding phrases, spoken error messages, voice commands; vschroeter/Zuruf#632),
+**Bewegung** and **Sensoren**.
+
 Keep the established compact visual system: charcoal header, neutral surfaces,
 lime active states, thin dividers, squared controls, and IBM Plex typography.
 Support smaller screens, keyboard navigation, visible focus, labels, and readable

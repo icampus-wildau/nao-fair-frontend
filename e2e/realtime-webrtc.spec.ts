@@ -242,9 +242,9 @@ test.describe("Realtime WebRTC with browser speech", () => {
     await ready(request)
     expect((await serverState(request)).history.at(-1)).toEqual({ role: "assistant", content: "Eins. Zwei. Drei." })
 
-    // An activation without speech: the timeout phrase comes as text and is spoken.
+    // An activation without speech: the no_speech phrase (vschroeter/Zuruf#631) comes as text and is spoken.
     await activate(page)
-    await expect.poll(async () => (await pageState(page)).spoken, { timeout: 15_000 }).toContain("Das hat leider zu lange gedauert.")
+    await expect.poll(async () => (await pageState(page)).spoken, { timeout: 15_000 }).toContain("Ich habe leider nichts gehört.")
     await expect.poll(() => doneReports(page)).toBe(3)
     await ready(request)
     expect((await serverState(request)).events.map((event) => event.kind)).toContain("no_speech")

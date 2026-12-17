@@ -18,6 +18,8 @@ import { combinationFrom, combinationFromApplied, loadWouldLoseEdits, mappingCou
 import { localRef } from '../model/local-state'
 import { highlightReplacements, llmDraftFrom, previewReplacements, ttsOverlapNotes } from '../model/drafts'
 import type { Scenario } from '../model/scenario'
+import type { LlmDraft } from '../model/drafts'
+import { optionalNumber, REASONING_EFFORTS } from '../model/announcements'
 import type { ContentItem, ContentKind } from '../model/types'
 import { useConsole } from '../stores/console'
 
@@ -537,9 +539,16 @@ onUnmounted(() => { rememberView(); window.removeEventListener('keydown', shortc
           </div>
         </template>
         <template v-else-if="section === 'model'">
-          <OverrideNotice :fields="{ llm_model: 'Modell', temperature: 'Temperatur', max_tokens: 'Maximale Antwort' }" />
+          <OverrideNotice :fields="{ llm_model: 'Modell', temperature: 'Temperatur', max_tokens: 'Maximale Antwort', reasoning_effort: 'Nachdenken', prompt_warmup: 'Anfrage vorbereiten', history_turns: 'Gesprächsverlauf', answer_timeout_seconds: 'Zeitlimit je Modellanfrage' }" />
           <div class="settings-form">
             <label class="field"><span>Modell</span><input :value="store.llmDraft.llm_model" type="text" @input="store.patchLlm({ llm_model: ($event.target as HTMLInputElement).value })" /></label>
+            <div class="field-caption"><span>Nachdenken (Reasoning)</span><InfoTip text="Wie viel das Modell vor der Antwort nachdenkt. Weniger antwortet schneller. Standard verwendet die Voreinstellung des Modells. Nicht jedes Modell unterstützt jede Stufe." label="Nachdenken erklären" /></div>
+            <label class="field"><select aria-label="Nachdenken" :value="store.llmDraft.reasoning_effort ?? ''" @change="store.patchLlm({ reasoning_effort: (($event.target as HTMLSelectElement).value || null) as LlmDraft['reasoning_effort'] })"><option value="">Standard des Modells</option><option v-for="effort in REASONING_EFFORTS" :key="effort.id" :value="effort.id">{{ effort.label }}</option></select></label>
+            <label class="switch-row"><span>Anfrage beim Aktivieren vorbereiten <InfoTip text="Bereitet Werkzeuge und Anweisungen schon vor, während der Besucher spricht. Spart Zeit bis zur Antwort, kann aber je Aktivierung eine Vorbereitung beim Anbieter kosten." label="Anfrage vorbereiten erklären" /></span><input type="checkbox" aria-label="Anfrage beim Aktivieren vorbereiten" :checked="store.llmDraft.prompt_warmup" @change="store.patchLlm({ prompt_warmup: ($event.target as HTMLInputElement).checked })" /></label>
+            <div class="field-caption"><span>Gesprächsverlauf (Runden)</span><InfoTip text="So viele Runden behält das Gespräch höchstens; danach fällt die ältere Hälfte weg. Leer verwendet die Voreinstellung von Zuruf." label="Gesprächsverlauf erklären" /></div>
+            <label class="field"><input :value="store.llmDraft.history_turns ?? ''" aria-label="Gesprächsverlauf" type="number" :min="store.rangeFor('history_turns').min" :max="store.rangeFor('history_turns').max" step="1" :placeholder="store.zurufDefaults ? `Standard: ${store.zurufDefaults.history_turns}` : 'Standard'" @input="store.patchLlm({ history_turns: optionalNumber(($event.target as HTMLInputElement).value) })" /></label>
+            <div class="field-caption"><span>Zeitlimit je Modellanfrage (s)</span><InfoTip text="Längste Dauer einer einzelnen Anfrage an das Modell. Die Max. LLM-Antwortzeit unter Roboter begrenzt die ganze Antwort. Leer verwendet die Voreinstellung von Zuruf." label="Zeitlimit erklären" /></div>
+            <label class="field"><input :value="store.llmDraft.answer_timeout_seconds ?? ''" aria-label="Zeitlimit je Modellanfrage" type="number" :min="store.rangeFor('answer_timeout_seconds').min" :max="store.rangeFor('answer_timeout_seconds').max" :step="store.rangeFor('answer_timeout_seconds').step" :placeholder="store.zurufDefaults ? `Standard: ${store.zurufDefaults.answer_timeout_seconds}` : 'Standard'" @input="store.patchLlm({ answer_timeout_seconds: optionalNumber(($event.target as HTMLInputElement).value) })" /></label>
             <div class="field-caption"><span>Temperatur</span><InfoTip text="Leer verwendet die Voreinstellung des Anbieters. Nicht jedes Modell unterstützt eine Temperatur." label="Temperatur erklären" /></div>
             <label class="field"><input :value="store.llmDraft.temperature ?? ''" aria-label="Temperatur" type="number" min="0" max="2" step="0.1" @input="store.patchLlm({ temperature: ($event.target as HTMLInputElement).value === '' ? null : Number(($event.target as HTMLInputElement).value) })" /></label>
             <div class="field-caption"><span>Maximale Antwort (Token)</span><InfoTip text="Leer verwendet die Voreinstellung des Anbieters." label="Antwortlänge erklären" /></div>

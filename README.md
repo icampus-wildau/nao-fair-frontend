@@ -34,9 +34,13 @@ pnpm run build   # writes dist/; the fair server serves it on the next start
 
 `NAO_FAIR_API_URL` overrides the proxy target. The default is `http://127.0.0.1:8000`. `pnpm run dev` and `pnpm run build` run on the host, even when the server is in the Dev Container. The container shares the host network.
 
+## Latency and announcement settings
+
+**LLM-Studio → Modell / Generierung** sets the reasoning effort, preparing the request at activation, the history length and the limit per model request; **Roboter → Sprache & Audio** switches follow-up questions; **Roboter → Ansagen & Befehle** sets holding phrases, spoken error messages per error class and the voice commands with their German phrases (`src/model/announcements.ts`, `src/components/PhraseField.vue`). Empty fields use Zuruf's defaults, which `GET /api/config/zuruf-defaults` serves as placeholders; **Vorgabe bearbeiten** copies Zuruf's phrase into the field. A new feedback class is one entry in `FEEDBACK_CLASSES`.
+
 ## Advanced Zuruf settings
 
-**System → Erweitert** edits Zuruf settings that have no form of their own (holding phrases, answer limits, session timings, another STT or LLM provider or model). `src/components/SchemaField.vue` renders the allowed part of Zuruf's schema that `GET /api/config/advanced` serves: tables, strings, numbers, booleans, enums, string lists and option maps; empty fields show the value that applies without them. The **TOML** view edits the same overlay with `smol-toml` (`src/model/advanced.ts`). The server checks each draft (`POST /api/config/advanced/check`) and refuses an Apply with errors; what may be set and why is in the server's [behavior](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#advanced-zuruf-settings). The LLM and robot screens name each of their fields that the overlay overrides. An unapplied advanced draft is not kept in the local draft backup, as it may hold a key typed by mistake.
+**System → Erweitert** edits Zuruf settings that have no form of their own (session timings, other phrases, another STT or LLM provider or model). `src/components/SchemaField.vue` renders the allowed part of Zuruf's schema that `GET /api/config/advanced` serves: tables, strings, numbers, booleans, enums, string lists and option maps; empty fields show the value that applies without them. The **TOML** view edits the same overlay with `smol-toml` (`src/model/advanced.ts`). The server checks each draft (`POST /api/config/advanced/check`) and refuses an Apply with errors; what may be set and why is in the server's [behavior](https://github.com/icampus-wildau/nao-fair-server/blob/main/docs/behavior.md#advanced-zuruf-settings). The LLM and robot screens name each of their fields that the overlay overrides. An unapplied advanced draft is not kept in the local draft backup, as it may hold a key typed by mistake.
 
 ## Conversation without a NAO
 
