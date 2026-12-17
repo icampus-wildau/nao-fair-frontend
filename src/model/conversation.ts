@@ -28,6 +28,18 @@ export interface ConversationLine {
   cut?: boolean
 }
 
+/** One `input_level` event (at most every 0.1 s). */
+export interface InputLevel {
+  /** dBFS, −96 is silence. */
+  rms: number
+  /** dBFS of the loudest sample of the block. */
+  peak: number
+  /** Voice activity confidence, or `null` when no detection ran. */
+  vad: number | null
+  /** Zuruf was listening (took the audio) during the block. */
+  gate: boolean
+}
+
 interface RunningTurn {
   id: string
   kind: string | null
@@ -51,8 +63,8 @@ export interface Conversation {
   joined: boolean
   displayState: DisplayState
   followUp: boolean
-  /** Microphone level in dBFS (−96 is silence), or `null` while nothing is measured. */
-  level: number | null
+  /** The latest microphone measurement, or `null` while nothing is measured. */
+  level: InputLevel | null
   /** Why the microphone is unavailable, in German, or `null`. */
   input: string | null
   /** The last service error, in German, or `null`. */
@@ -257,8 +269,16 @@ export function applyConversationEvent(previous: Conversation, event: SessionEve
   if (shown) state.displayState = shown
   switch (event.kind) {
     case "input_level": {
-      const level = (event.details as { rms_dbfs?: unknown } | undefined)?.rms_dbfs
-      state.level = typeof level === "number" ? level : null
+      const details = (event.details ?? {}) as { rms_dbfs?: unknown; peak_dbfs?: unknown; vad_probability?: unknown; gate_open?: unknown }
+      const rms = details.rms_dbfs
+      state.level = typeof rms === "number"
+        ? {
+            rms,
+            peak: typeof details.peak_dbfs === "number" ? details.peak_dbfs : rms,
+            vad: typeof details.vad_probability === "number" ? details.vad_probability : null,
+            gate: details.gate_open === true,
+          }
+        : null
       return state
     }
     case "follow_up_opened":
