@@ -125,8 +125,11 @@ test('text and setup drafts recover after reload and reset removes their backups
   await page.reload()
   await page.getByRole('button', { name: 'Wiederherstellen', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('Szenario-Entwurf wiederherstellen')
-  await page.getByRole('button', { name: 'Zurücksetzen', exact: true }).click()
+  // An unsaved scenario form is no Apply change: the footer stays away, the form discards it.
   await expect(page.getByRole('region', { name: 'Offene Änderungen' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Verwerfen', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue('')
+  await expect.poll(async () => page.evaluate(() => localStorage.getItem('nao-fair.draft-backup'))).toBeNull()
   await request.delete(`/api/content/${item.id}`)
 })
 
