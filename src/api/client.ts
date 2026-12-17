@@ -215,6 +215,7 @@ export const api = {
       body: JSON.stringify({ screen, draft, expected_revision: expectedRevision }),
     }),
   advanced: () => request<AdvancedView>("/api/config/advanced"),
+  zurufDefaults: () => request<unknown>("/api/config/zuruf-defaults"),
   checkAdvanced: (settings: Settings) =>
     request<AdvancedCheck>("/api/config/advanced/check", { method: "POST", body: JSON.stringify({ zuruf_settings: settings }) }),
   sendMessage: (text: string) => request<unknown>("/api/conversation/message", { method: "POST", body: JSON.stringify({ text }) }),

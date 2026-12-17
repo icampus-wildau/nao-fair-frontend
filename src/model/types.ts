@@ -1,3 +1,4 @@
+import type { Phrases, ReasoningEffort, VoiceCommand } from "./announcements"
 import type { GestureId, TriggerId } from "./triggers"
 
 export type ConnectionState = "disconnected" | "connecting" | "connected"
@@ -113,6 +114,19 @@ export interface Applied {
   autostart_enabled: boolean
   /** Advanced Zuruf settings: an overlay over the curated screens (System → Erweitert). */
   zuruf_settings: Record<string, unknown>
+  // Latency and announcements (vschroeter/Zuruf#632); `null` or empty is Zuruf's default.
+  // Optional here: `normalizeApplied` fills them for test fixtures and older payloads.
+  reasoning_effort?: ReasoningEffort | null
+  prompt_warmup?: boolean
+  history_turns?: number | null
+  answer_timeout_seconds?: number | null
+  follow_up?: boolean
+  holding_phrases_enabled?: boolean
+  holding_late_seconds?: number | null
+  feedback?: Record<string, boolean>
+  feedback_cooldown_seconds?: number | null
+  voice_commands?: VoiceCommand[]
+  phrases?: Phrases
 }
 
 export interface Picture {
@@ -169,7 +183,9 @@ export type TimingKey =
   | "response_timeout_seconds"
   | "follow_up_delay_seconds"
 
-export type SettingKey = TimingKey | "endpointing_seconds" | "max_utterance_seconds"
+export type OptionalSettingKey = "holding_late_seconds" | "feedback_cooldown_seconds" | "answer_timeout_seconds" | "history_turns"
+
+export type SettingKey = TimingKey | "endpointing_seconds" | "max_utterance_seconds" | OptionalSettingKey
 
 /** NAO's ALTextToSpeech speed in percent; the server's `catalog.SPEECH_SPEED_RANGE`. */
 export const SPEECH_SPEED_RANGE: TimingRange = { min: 50, max: 400, step: 1 }
